@@ -1,0 +1,40 @@
+title = "FleetSec DevSecOps Gitleaks Configuration"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "fleetsec-aws-access-key-id"
+description = "AWS Access Key ID (AKIA / ASIA)"
+regex = '''\b((?:AKIA|ASIA)[0-9A-Z]{16})\b'''
+tags = ["aws", "secret", "critical"]
+
+[[rules]]
+id = "fleetsec-jwt-token"
+description = "Hardcoded JSON Web Token (JWT)"
+regex = '''\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b'''
+tags = ["jwt", "auth", "high"]
+
+[[rules]]
+id = "fleetsec-database-password-uri"
+description = "Database connection URI containing embedded password"
+regex = '''(?i)\b(?:postgres(?:ql)?|mysql|mariadb|mongodb(?:\+srv)?|redis):\/\/[^:\s\/]+:[^@\s]{6,}@[^\/\s]+'''
+tags = ["database", "password", "critical"]
+
+[[rules]]
+id = "fleetsec-db-password-assignment"
+description = "Hardcoded database password assignment"
+regex = '''(?i)\b(?:db_password|database_password|postgres_password|rds_password)\s*[:=]\s*["'][^"'\s]{8,}["']'''
+tags = ["database", "password", "critical"]
+
+[allowlist]
+description = "Allow only explicitly documented non-secret placeholder strings and mock provider config"
+regexes = [
+  '''__SET_VIA_SECRETS_MANAGER_OR_LOCAL_ENV__''',
+  '''mock_access_key''',
+  '''mock_secret_key''',
+]
+paths = [
+  '''^\.env\.example$''',
+  '''^terraform/outputs/''',
+]

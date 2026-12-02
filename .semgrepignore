@@ -1,0 +1,5 @@
+.venv/
+.semgrep/tests/
+tests/
+reports/
+terraform/outputs/
