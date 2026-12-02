@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Cuestionario Ingeniero de Ciberseguridad — Nicolas Ceron</title>
+<style>
+  @page { size: letter; margin: 16mm 18mm; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: #0f172a;
+    font-size: 9.5pt;
+    line-height: 1.44;
+    margin: 0;
+  }
+  .header {
+    border-bottom: 2.5px solid #0f172a;
+    padding-bottom: 10px;
+    margin-bottom: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+  }
+  .header h1 { font-size: 15.5pt; margin: 0 0 3px 0; }
+  .header .meta { font-size: 8.6pt; color: #475569; margin: 0; }
+  .header .right { text-align: right; font-size: 8.5pt; color: #334155; }
+  h2 {
+    font-size: 11pt;
+    color: #1e3a8a;
+    margin: 14px 0 8px 0;
+    padding-bottom: 3px;
+    border-bottom: 1px solid #cbd5e1;
+  }
+  .q-block {
+    margin-bottom: 11px;
+    page-break-inside: avoid;
+  }
+  .q-title {
+    font-weight: 700;
+    font-size: 9.4pt;
+    color: #0f172a;
+    margin: 0 0 4px 0;
+  }
+  .q-ans {
+    background: #f8fafc;
+    border-left: 3px solid #1e3a8a;
+    padding: 7px 10px;
+    margin: 0;
+    border-radius: 0 4px 4px 0;
+    text-align: justify;
+  }
+  .mc-list {
+    list-style: none;
+    padding: 0;
+    margin: 4px 0 0 0;
+  }
+  .mc-list li {
+    padding: 4px 8px;
+    margin-bottom: 3px;
+    border-radius: 4px;
+    font-size: 9pt;
+    color: #475569;
+  }
+  .mc-list li.selected {
+    background: #ecfdf5;
+    border: 1px solid #10b981;
+    color: #064e3b;
+    font-weight: 700;
+  }
+  .footer {
+    margin-top: 16px;
+    padding-top: 6px;
+    border-top: 1px solid #cbd5e1;
+    font-size: 8pt;
+    color: #64748b;
+    display: flex;
+    justify-content: space-between;
+  }
+</style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <h1>Cuestionario Ingeniero de Ciberseguridad</h1>
+      <p class="meta">Proceso de Selección · Finanzauto S.A. BIC / Simon Movilidad</p>
+    </div>
+    <div class="right">
+      <strong>Santiago Nicolás Cerón Dimaté</strong><br>
+      nicolasceron.d@gmail.com · +57 316 337 3216<br>
+      2 de diciembre de 2026
+    </div>
+  </div>
+
+  <h2>Parte A: Criterio y Experiencia Real (5 Preguntas Abiertas)</h2>
+
+  <div class="q-block">
+    <p class="q-title">1. Cuéntanos el último incidente de seguridad o mejora crítica de arquitectura que ejecutaste en AWS (qué servicio o cuenta estaba involucrada, cuál era el riesgo y qué hiciste tú).</p>
+    <p class="q-ans">
+      En Truora (cuenta AWS de procesamiento documental con S3, Lambda, DynamoDB y Elasticsearch/Kibana gestionados con Terraform) lideré la implementación de eliminación segura de PII en S3 bajo Ley 1581. El riesgo era retención indebida de documentos de identidad, roles Lambda con permisos amplios sobre S3 y exposición de metadatos sensibles en logs. Rediseñé en Terraform los roles IAM con mínimo privilegio por prefijo/ARN, exigí SSE-KMS y políticas <code>aws:SecureTransport</code>, automatizé el borrado auditable por solicitud del titular y removí campos PII de la telemetría en Kibana.
+    </p>
+  </div>
+
+  <div class="q-block">
+    <p class="q-title">2. Al configurar permisos para una nueva aplicación o usuario en AWS, ¿Qué controles aplicas para garantizar el mínimo privilegio y evitar credenciales fijas?</p>
+    <p class="q-ans">
+      Para usuarios humanos aplico federación vía AWS IAM Identity Center (SSO) con MFA phishing-resistant y sesiones temporales cortas, prohibiendo usuarios IAM con Access Keys fijas. Para aplicaciones y CI/CD uso exclusivamente IAM Roles asumidos vía STS o federación OIDC (GitHub Actions, ECS Task Role, Lambda) con políticas acotadas a acciones y ARNs puntuales, sin <code>AdministratorAccess</code> ni <code>Resource: "*"</code>. Complemento con Permission Boundaries, SCPs organizacionales y revisión periódica con IAM Access Analyzer basada en uso real en CloudTrail.
+    </p>
+  </div>
+
+  <div class="q-block">
+    <p class="q-title">3. ¿Cómo diseñas la red en AWS para aislar una base de datos productiva de internet y restringir estrictamente qué servicios pueden conectarse a ella?</p>
+    <p class="q-ans">
+      Diseño una VPC de tres capas (<code>public</code>, <code>app</code>, <code>data</code>) en al menos dos zonas de disponibilidad: solo ALB y NAT Gateways en subredes públicas, cómputo en subredes privadas y RDS Multi-AZ en subredes <code>data</code> sin ruta a Internet Gateway ni NAT y con <code>publicly_accessible = false</code>. Encadeno Security Groups para que la BD solo acepte TCP 5432 desde el Security Group específico de la capa <code>app</code>, reforzado con NACLs restrictivos en subredes <code>data</code>. Fuerzo TLS (<code>rds.force_ssl=1</code>), cifrado en reposo con CMK dedicada y monitoreo con VPC Flow Logs hacia S3 y CloudWatch.
+    </p>
+  </div>
+
+  <div class="q-block">
+    <p class="q-title">4. Si detectas a las 2:00 a.m. que una clave de acceso de AWS está siendo usada desde un país anómalo para levantar instancias, ¿Cuál es tu secuencia exacta de acción desde la contención hasta el cierre?</p>
+    <p class="q-ans">
+      1) Validar el hallazgo en CloudTrail/GuardDuty e inventariar usuario, regiones y recursos creados. 2) Contener identidad: desactivar la Access Key (<code>update-access-key --status Inactive</code>), borrar <code>LoginProfile</code>, adjuntar política explícita <code>DenyAll</code> y revocar sesiones con condición <code>aws:TokenIssueTime</code>. 3) Aislar las instancias creadas moviéndolas a un Security Group de cuarentena (0 ingress/egress) y desasociando su Instance Profile sin terminarlas. 4) Preservar evidencia: snapshots EBS etiquetados y copia de CloudTrail/Flow Logs/GuardDuty a bucket S3 Object Lock. 5) Erradicar persistencia multirregión, terminar cómputo malicioso, rotar secretos, documentar RCA y desplegar SCPs/SSO preventivos.
+    </p>
+  </div>
+
+  <div class="q-block">
+    <p class="q-title">5. Si usas asistentes o agentes de IA para analizar logs, revisar políticas IAM o generar reglas, ¿Qué precauciones aplicas para no filtrar datos sensibles y validar los resultados?</p>
+    <p class="q-ans">
+      Nunca envío secretos, credenciales, PII (Ley 1581), ARNs productivos ni logs crudos sin redactar a modelos externos: sanitizo localmente antes del envío o uso endpoints empresariales con cero retención de datos. Trato toda política IAM, código Terraform o regla Sigma producida por IA como borrador no confiable y la valido de forma determinista con <code>terraform validate/plan</code>, Checkov, IAM Access Analyzer/Policy Simulator, <code>semgrep --test</code> y pruebas negativas automatizadas antes de producción. Mantengo revisión humana obligatoria en decisiones de acceso, contención de incidentes y cumplimiento regulatorio.
+    </p>
+  </div>
+
+  <h2>Parte B: Manejo Práctico de Herramientas (3 Selección Múltiple)</h2>
+
+  <div class="q-block">
+    <p class="q-title">6. Un desarrollador necesita que una aplicación en AWS se conecte a la base de datos de producción. ¿Cuál es la forma segura de gestionar esa credencial?</p>
+    <ul class="mc-list">
+      <li>○ a) Enviar la contraseña por un canal privado al desarrollador para que la configure como variable local.</li>
+      <li>○ b) Guardar la contraseña cifrada en un archivo dentro del repositorio privado de GitHub.</li>
+      <li class="selected">● c) Almacenarla en AWS Secrets Manager (cifrada con KMS y con rotación) y asignar un rol de IAM al servicio para que la lea sin intervención humana.  [RESPUESTA CORRECTA]</li>
+      <li>○ d) Crear un usuario IAM con permisos de administrador y entregarle Access Keys fijas al equipo.</li>
+    </ul>
+  </div>
+
+  <div class="q-block">
+    <p class="q-title">7. Al monitorear una cuenta productiva en AWS, ¿Qué función cumple cada herramienta?</p>
+    <ul class="mc-list">
+      <li>○ a) CloudTrail bloquea ataques DDoS, GuardDuty cifra los discos EBS y Security Hub administra certificados SSL.</li>
+      <li class="selected">● b) CloudTrail registra el historial de acciones/llamadas API, GuardDuty detecta amenazas y comportamientos anómalos, y Security Hub centraliza hallazgos y cumplimiento (ej. CIS).  [RESPUESTA CORRECTA]</li>
+      <li>○ c) Las tres cumplen exactamente la misma función de antivirus para instancias EC2.</li>
+      <li>○ d) CloudTrail crea subredes privadas, GuardDuty asigna roles IAM y Security Hub hace copias de seguridad.</li>
+    </ul>
+  </div>
+
+  <div class="q-block">
+    <p class="q-title">8. Dentro de un pipeline de CI/CD, ¿Qué detecta cada una de estas herramientas?</p>
+    <ul class="mc-list">
+      <li class="selected">● a) Gitleaks detecta secretos/claves expuestas en código, Trivy escanea vulnerabilidades en imágenes/librerías y Checkov revisa configuraciones inseguras en Terraform.  [RESPUESTA CORRECTA]</li>
+      <li>○ b) Gitleaks despliega contenedores, Trivy administra bases de datos y Checkov crea usuarios en AWS.</li>
+      <li>○ c) Son herramientas de monitoreo de costos para optimizar la factura mensual de AWS.</li>
+      <li>○ d) Sirven únicamente para hacer pruebas de carga y estrés antes de salir a producción.</li>
+    </ul>
+  </div>
+
+  <div class="footer">
+    <span>Santiago Nicolás Cerón Dimaté · Cuestionario Ingeniero de Ciberseguridad</span>
+    <span>Finanzauto S.A. BIC / Simon Movilidad</span>
+  </div>
+</body>
+</html>

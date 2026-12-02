@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Resumen Ejecutivo para Dirección General — Incidente FleetSec</title>
+<style>
+  @page { size: letter; margin: 16mm 18mm; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: #0f172a;
+    font-size: 9.6pt;
+    line-height: 1.45;
+    margin: 0;
+  }
+  .header {
+    border-bottom: 3px solid #0f172a;
+    padding-bottom: 10px;
+    margin-bottom: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+  }
+  .header h1 { font-size: 16pt; margin: 0 0 3px 0; letter-spacing: -0.3px; }
+  .header .sub { font-size: 9pt; color: #475569; margin: 0; }
+  .badge {
+    background: #991b1b;
+    color: #fff;
+    font-weight: 700;
+    font-size: 8pt;
+    padding: 4px 10px;
+    border-radius: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .kpi {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-top: 3px solid #1e3a8a;
+    border-radius: 4px;
+    padding: 8px 10px;
+  }
+  .kpi.alert { border-top-color: #b91c1c; }
+  .kpi.ok { border-top-color: #047857; }
+  .kpi .lbl { font-size: 7.5pt; color: #64748b; text-transform: uppercase; font-weight: 700; }
+  .kpi .val { font-size: 12.5pt; font-weight: 800; color: #0f172a; margin-top: 2px; }
+  .kpi .note { font-size: 7.5pt; color: #475569; margin-top: 2px; }
+  h2 {
+    font-size: 10.8pt;
+    color: #1e3a8a;
+    margin: 12px 0 5px 0;
+    border-left: 3px solid #1e3a8a;
+    padding-left: 8px;
+  }
+  p { margin: 0 0 7px 0; text-align: justify; }
+  .legal-box {
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    border-left: 4px solid #b91c1c;
+    border-radius: 4px;
+    padding: 9px 12px;
+    margin: 8px 0 10px 0;
+  }
+  .legal-box strong { color: #991b1b; }
+  ol.actions { margin: 6px 0 0 0; padding-left: 18px; }
+  ol.actions li { margin-bottom: 6px; }
+  .footer {
+    margin-top: 14px;
+    padding-top: 7px;
+    border-top: 1px solid #cbd5e1;
+    display: flex;
+    justify-content: space-between;
+    font-size: 8pt;
+    color: #64748b;
+  }
+</style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <h1>Resumen Ejecutivo — Incidente de Seguridad en la Nube</h1>
+      <p class="sub">Para: Dirección General (CEO), Jurídica y Comité Directivo · FleetSec S.A.S. · 2 de diciembre de 2026</p>
+    </div>
+    <div class="badge">Confidencial · P0 Contenido</div>
+  </div>
+
+  <div class="kpi-grid">
+    <div class="kpi alert">
+      <div class="lbl">Datos Descargados</div>
+      <div class="val">45.7 GB</div>
+      <div class="note">387 archivos de conductores (~49 GB saliente)</div>
+    </div>
+    <div class="kpi">
+      <div class="lbl">Ventana de Exposición</div>
+      <div class="val">2 horas</div>
+      <div class="note">Detectado y contenido a T+02:00 UTC</div>
+    </div>
+    <div class="kpi alert">
+      <div class="lbl">Plazo Legal SIC</div>
+      <div class="val">15 días hábiles</div>
+      <div class="note">Ley 1581 · Fecha límite: 23 dic 2026</div>
+    </div>
+    <div class="kpi ok">
+      <div class="lbl">Operación Flotas</div>
+      <div class="val">100% Activa</div>
+      <div class="note">+60,000 vehículos sin interrupción</div>
+    </div>
+  </div>
+
+  <h2>1. ¿Qué ocurrió?</h2>
+  <p>
+    Un actor externo ingresó sin autorización a nuestra cuenta productiva en la nube utilizando credenciales administrativas
+    previamente expuestas (vinculadas a la alerta de inteligencia de amenazas recibida hace 48 horas). Ocultando su ubicación
+    mediante una red anónima en Europa, elevó los permisos de una cuenta técnica interna, descargó archivos del repositorio de
+    conductores y transfirió la información hacia el exterior durante dos horas antes de nuestra intervención.
+  </p>
+  <p>
+    Un control preventivo corporativo bloqueó el intento del atacante por borrar nuestros registros de auditoría, permitiéndonos
+    reconstruir los hechos con precisión, aislar el servidor comprometido y asegurar evidencia íntegra. <strong>El servicio de
+    telemetría para los más de 60,000 vehículos no sufrió caídas ni pérdida de integridad.</strong>
+  </p>
+
+  <h2>2. ¿Qué datos estuvieron expuestos?</h2>
+  <p>
+    Se confirmó la extracción de <strong>45.7 GB</strong> (387 archivos) desde el repositorio productivo de conductores
+    (<code>fleetpay-prod-drivers</code>), junto con tráfico saliente cercano a <strong>49 GB</strong>. De manera preliminar, estos archivos
+    contienen <strong>datos personales de conductores</strong> (identificación, contacto y registros asociados a operación/pagos de flota).
+    Ciberseguridad e Ingeniería de Datos completarán en las próximas 24 horas el conteo exacto de titulares y empresas cliente impactadas.
+  </p>
+
+  <h2>3. Impacto Regulatorio — Ley 1581 de 2012 (Colombia)</h2>
+  <div class="legal-box">
+    <strong>Obligación perentoria ante la Superintendencia de Industria y Comercio (SIC):</strong> Conforme a la Ley 1581 de 2012
+    y la Circular Externa 002 de 2015 (RNBD), FleetSec S.A.S. debe reportar formalmente el incidente de seguridad a la SIC
+    <strong>dentro de los quince (15) días hábiles siguientes a su conocimiento</strong> (límite estimado: <strong>23 de diciembre de 2026</strong>).
+    El incumplimiento del reporte o la falta de medidas técnicas demostrables expone a la compañía a multas de hasta <strong>2,000 SMMLV</strong>,
+    riesgo reputacional con clientes corporativos de flotas y retrasos en nuestra certificación <strong>ISO 27001</strong>.
+  </div>
+
+  <h2>4. Tres Acciones Inmediatas Recomendadas (Próximas 24–72 Horas)</h2>
+  <ol class="actions">
+    <li>
+      <strong>Activar hoy el Comité de Crisis (CEO, Legal/DPO, Tecnología y Comunicaciones):</strong> Abrir el expediente formal con
+      la evidencia forense ya preservada para radicar oportunamente ante la SIC (antes de 15 días hábiles) y coordinar la notificación
+      transparente a conductores y clientes corporativos una vez finalizado el conteo de titulares.
+    </li>
+    <li>
+      <strong>Autorizar congelamiento de cambios no críticos y rotación total de credenciales (48 horas):</strong> Reemplazar el 100%
+      de llaves y contraseñas de la plataforma, eliminar cuentas técnicas con acceso interactivo e imponer doble factor de autenticación
+      (MFA) obligatorio para todo el personal técnico.
+    </li>
+    <li>
+      <strong>Aprobar el despliegue expedito de la arquitectura base endurecida (30 días):</strong> Implementar de inmediato la
+      arquitectura ya diseñada en infraestructura como código (redes aisladas, bloqueo de tráfico saliente hacia redes anónimas,
+      alertas automáticas 24/7 y controles de seguridad obligatorios antes de cada despliegue) como evidencia de diligencia ante la SIC y la auditoría ISO 27001.
+    </li>
+  </ol>
+
+  <div class="footer">
+    <span>FleetSec S.A.S. · Oficina de Ciberseguridad</span>
+    <span>Incidente INC-2026-1202-001 · Página 1 de 1</span>
+  </div>
+</body>
+</html>
