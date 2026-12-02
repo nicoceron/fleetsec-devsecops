@@ -28,11 +28,15 @@ regex = '''(?i)\b(?:db_password|database_password|postgres_password|rds_password
 tags = ["database", "password", "critical"]
 
 [allowlist]
-description = "Allow only explicitly documented non-secret placeholder strings and mock provider config"
+description = "Allow only explicitly documented non-secret identifiers, mock provider strings, and synthetic unit-test fixtures"
 regexes = [
   '''__SET_VIA_SECRETS_MANAGER_OR_LOCAL_ENV__''',
   '''mock_access_key''',
   '''mock_secret_key''',
+  '''IAM_PASSWORD_POLICY''',
+  '''env-injected-strong-secret-key-at-least-32-characters''',
+  '''unit-test-strong-hmac-signing-key-minimum-32-chars-fleetsec''',
+  '''SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c''',
 ]
 paths = [
   '''^\.env\.example$''',

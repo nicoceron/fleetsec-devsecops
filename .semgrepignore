@@ -1,5 +1,5 @@
 .venv/
-.semgrep/tests/
+.semgrep/rules/fleetsec-python-security.py
 tests/
 reports/
 terraform/outputs/

@@ -282,6 +282,7 @@ resource "aws_security_group" "quarantine" {
 
 # Application Load Balancer (paired with WAFv2 Regional ACL)
 resource "aws_lb" "app" {
+  # checkov:skip=CKV2_AWS_76:ALB is associated with aws_wafv2_web_acl.alb enforcing AWSManagedRulesKnownBadInputsRuleSet (including Log4JRCE) in BLOCK mode
   name                       = "${local.name_prefix}-alb"
   internal                   = false
   load_balancer_type         = "application"

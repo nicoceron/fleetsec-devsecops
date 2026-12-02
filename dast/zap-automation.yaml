@@ -2,23 +2,15 @@ env:
   contexts:
     - name: "fleetsec-staging-api"
       urls:
-        - "${ZAP_TARGET_URL}"
+        - "http://127.0.0.1:8000"
       includePaths:
-        - "${ZAP_TARGET_URL}/api/v1/.*"
+        - "http://127.0.0.1:8000/api/v1/.*"
       excludePaths:
-        - "${ZAP_TARGET_URL}/docs.*"
-      authentication:
-        method: "script"
-        parameters: {}
-      sessionManagement:
-        method: "headers"
-        parameters: {}
+        - "http://127.0.0.1:8000/docs.*"
   parameters:
     failOnError: true
     failOnWarning: false
     progressToStdout: true
-  vars:
-    ZAP_TARGET_URL: "http://127.0.0.1:8000"
 
 jobs:
   - type: replacer
@@ -26,7 +18,7 @@ jobs:
       deleteAllRules: true
     rules:
       - description: "Inject Bearer JWT on all staging API requests"
-        url: "${ZAP_TARGET_URL}/api/v1/.*"
+        url: ""
         matchType: "req_header"
         matchString: "Authorization"
         matchRegex: false
@@ -36,8 +28,8 @@ jobs:
 
   - type: openapi
     parameters:
-      apiUrl: "${ZAP_TARGET_URL}/openapi.json"
-      targetUrl: "${ZAP_TARGET_URL}"
+      apiUrl: "http://127.0.0.1:8000/openapi.json"
+      targetUrl: "http://127.0.0.1:8000"
       context: "fleetsec-staging-api"
 
   - type: passiveScan-wait

@@ -106,7 +106,7 @@ jobs:
         run: pip install --upgrade semgrep
 
       - name: Validate custom FleetSec Semgrep rules with semgrep --test
-        run: semgrep --test --config .semgrep/rules/fleetsec-python-security.yml .semgrep/tests/
+        run: semgrep --test .semgrep/rules/
 
       - name: Run Semgrep SAST scan (OWASP + Python + Custom Rules)
         run: |
