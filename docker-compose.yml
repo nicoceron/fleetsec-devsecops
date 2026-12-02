@@ -1,0 +1,49 @@
+# FleetSec DevSecOps Demo Stack — Single-command environment (docker compose up --build)
+# Starts:
+#   1. fleetsec-api     -> Hardened FleetSec Telemetry API on http://127.0.0.1:8000 (OpenAPI at /openapi.json)
+#   2. owasp-juice-shop -> Official OWASP Juice Shop (pinned v20.5.0) on http://127.0.0.1:3000 (isolated loopback-only VAPT target)
+
+services:
+  fleetsec-api:
+    build:
+      context: .
+      dockerfile: app/Dockerfile
+    container_name: fleetsec-api-hardened
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      FLEETSEC_ENV: staging
+      FLEETSEC_JWT_SECRET: ${FLEETSEC_JWT_SECRET:-demo-staging-secret-key-min-32-chars-fleetsec-2026}
+      FLEETSEC_JWT_ISSUER: fleetsec-api
+      FLEETSEC_JWT_AUDIENCE: fleetsec-clients
+      FLEETSEC_DB_PATH: /srv/fleetsec/data/fleetsec.db
+      FLEETSEC_EXPORTS_DIR: /srv/fleetsec/exports
+      FLEETSEC_ALLOWED_ORIGINS: https://app.fleetsec.co,http://localhost:3000
+      FLEETSEC_ALLOWED_WEBHOOK_HOSTS: hooks.fleetsec.co,api.mapbox.com
+      FLEETSEC_RATE_LIMIT_MAX_ATTEMPTS: "5"
+      FLEETSEC_RATE_LIMIT_WINDOW_SECONDS: "60"
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - fleetsec-net
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  owasp-juice-shop:
+    image: bkimminich/juice-shop:v20.5.0
+    container_name: fleetsec-vapt-juiceshop
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      NODE_ENV: default
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - fleetsec-net
+
+networks:
+  fleetsec-net:
+    driver: bridge
