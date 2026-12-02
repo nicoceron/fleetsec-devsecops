@@ -96,7 +96,7 @@
   <div class="q-block">
     <p class="q-title">1. Cuéntanos el último incidente de seguridad o mejora crítica de arquitectura que ejecutaste en AWS (qué servicio o cuenta estaba involucrada, cuál era el riesgo y qué hiciste tú).</p>
     <p class="q-ans">
-      En Truora (cuenta AWS de procesamiento documental con S3, Lambda, DynamoDB y Elasticsearch/Kibana gestionados con Terraform) lideré la implementación de eliminación segura de PII en S3 bajo Ley 1581. El riesgo era retención indebida de documentos de identidad, roles Lambda con permisos amplios sobre S3 y exposición de metadatos sensibles en logs. Rediseñé en Terraform los roles IAM con mínimo privilegio por prefijo/ARN, exigí SSE-KMS y políticas <code>aws:SecureTransport</code>, automatizé el borrado auditable por solicitud del titular y removí campos PII de la telemetría en Kibana.
+      En Truora (cuenta AWS de procesamiento documental con S3, Lambda, DynamoDB y Elasticsearch/Kibana gestionados con Terraform) lideré la implementación de eliminación segura de PII en S3 bajo Ley 1581. El riesgo era retención indebida de documentos de identidad, roles Lambda con permisos amplios sobre S3 y exposición de metadatos sensibles en logs. Rediseñé en Terraform los roles IAM con mínimo privilegio por prefijo/ARN, exigí SSE-KMS y políticas <code>aws:SecureTransport</code>, automaticé el borrado auditable por solicitud del titular y removí campos PII de la telemetría en Kibana.
     </p>
   </div>
 
