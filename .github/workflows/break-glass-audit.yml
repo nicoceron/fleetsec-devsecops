@@ -1,0 +1,86 @@
+name: Break-Glass Audit & Dual-Approval Gate
+
+on:
+  pull_request:
+    types: [labeled, synchronize, reopened, edited]
+  pull_request_review:
+    types: [submitted]
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: read
+
+jobs:
+  break-glass-governance:
+    name: Enforce 2 CODEOWNERS + Auto CRITICAL Issue + Git Audit Log
+    if: contains(github.event.pull_request.labels.*.name, 'break-glass')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout PR head with base history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Verify break-glass audit log was updated in PR diff
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if ! git diff --name-only "$BASE_SHA" "$HEAD_SHA" | grep -qx "docs/security/break-glass-log.md"; then
+            echo "::error::Break-glass PR MUST append an auditable entry to docs/security/break-glass-log.md"
+            exit 1
+          fi
+          echo "Verified docs/security/break-glass-log.md updated in git history."
+
+      - name: Create automated CRITICAL audit issue in GitHub
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUM: ${{ github.event.pull_request.number }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: |
+          gh label create "severity/critical" --color "B60205" --description "Critical Security Audit Event" --force
+          gh label create "break-glass-audit" --color "D93F0B" --description "Break-Glass Emergency Bypass Audit" --force
+
+          ISSUE_TITLE="[CRITICAL][BREAK-GLASS] Emergency bypass requested on PR #${PR_NUM}"
+          EXISTING="$(gh issue list --label break-glass-audit --state open --search "PR #${PR_NUM}" --json number --jq 'length')"
+          if [ "$EXISTING" -eq 0 ]; then
+            gh issue create \
+              --title "$ISSUE_TITLE" \
+              --label "severity/critical,break-glass-audit" \
+              --body "$(cat <<EOF
+          ## CRITICAL — Break-Glass Override Audit Ticket
+
+          - **Pull Request:** #${PR_NUM} — ${PR_TITLE}
+          - **URL:** ${PR_URL}
+          - **Requester:** @${PR_AUTHOR}
+          - **Timestamp (UTC):** $(date -u +%Y-%m-%dT%H:%M:%SZ)
+          - **Mandatory Remediation SLA:** 48 hours
+
+          ### Mandatory Checklist Before Closure
+          - [ ] Verified >= 2 distinct CODEOWNERS approvals on PR #${PR_NUM}
+          - [ ] Verified compensating control documented in \`docs/security/break-glass-log.md\`
+          - [ ] Root cause vulnerability/gate failure remediated and follow-up PR merged
+          EOF
+          )"
+            echo "Created CRITICAL audit issue for PR #${PR_NUM}."
+          else
+            echo "CRITICAL audit issue already exists for PR #${PR_NUM}."
+          fi
+
+      - name: Enforce minimum 2 distinct approving reviews
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUM: ${{ github.event.pull_request.number }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: |
+          APPROVERS="$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUM}/reviews" \
+            --jq '[.[] | select(.state=="APPROVED") | .user.login] | unique | map(select(. != env.PR_AUTHOR)) | length')"
+          echo "Distinct non-author approvals found: ${APPROVERS}"
+          if [ "$APPROVERS" -lt 2 ]; then
+            echo "::error::Break-glass requires at least 2 distinct CODEOWNERS approvals (found ${APPROVERS})."
+            exit 1
+          fi
+          echo "Dual-approval break-glass requirement satisfied."

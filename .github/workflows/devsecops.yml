@@ -1,0 +1,408 @@
+name: FleetSec DevSecOps Pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+  security-events: write
+
+concurrency:
+  group: devsecops-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHON_VERSION: "3.12"
+  TERRAFORM_VERSION: "1.17.2"
+  TRIVY_VERSION: "v0.77.0"
+  GITLEAKS_VERSION: "8.30.1"
+  IMAGE_NAME: "fleetsec-api"
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # 0. Incremental Scope Detection (optimizes PR latency while keeping main full)
+  # ---------------------------------------------------------------------------
+  detect-changes:
+    name: Detect Changed Scopes (Incremental Optimization)
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    outputs:
+      run_app: ${{ steps.scope.outputs.run_app }}
+      run_iac: ${{ steps.scope.outputs.run_iac }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - id: scope
+        run: |
+          if [ "${{ github.event_name }}" != "pull_request" ]; then
+            echo "run_app=true" >> "$GITHUB_OUTPUT"
+            echo "run_iac=true" >> "$GITHUB_OUTPUT"
+            echo "Full pipeline mode active (event=${{ github.event_name }})."
+            exit 0
+          fi
+          CHANGED="$(git diff --name-only HEAD~1 HEAD || true)"
+          echo "Changed files:"
+          echo "$CHANGED"
+          if echo "$CHANGED" | grep -qE '^(app/|tests/|dast/|\.semgrep/|scripts/|\.github/)'; then
+            echo "run_app=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run_app=false" >> "$GITHUB_OUTPUT"
+          fi
+          if echo "$CHANGED" | grep -qE '^(modules/|terraform/|\.github/)'; then
+            echo "run_iac=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run_iac=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  # ---------------------------------------------------------------------------
+  # 1. Secrets Scanning — Gitleaks (always runs on every push/PR)
+  # ---------------------------------------------------------------------------
+  secrets-gitleaks:
+    name: Secrets Scan (Gitleaks + 3-Class Self-Test)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install Gitleaks
+        run: |
+          curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" \
+            | tar -xz -C /usr/local/bin gitleaks
+          gitleaks version
+
+      - name: Scan repository git history with .gitleaks.toml
+        run: gitleaks detect --source . --config .gitleaks.toml --redact --verbose
+
+      - name: Verify detection of AWS keys, JWT tokens, and DB passwords
+        run: bash scripts/test_gitleaks_detection.sh
+
+  # ---------------------------------------------------------------------------
+  # 2. SAST — Semgrep (Standard + 3 Custom Rules + Suppression Policy Gate)
+  # ---------------------------------------------------------------------------
+  sast-semgrep:
+    name: SAST (Semgrep + Custom Rules + Quality Gate)
+    needs: detect-changes
+    if: needs.detect-changes.outputs.run_app == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+
+      - name: Install Semgrep
+        run: pip install --upgrade semgrep
+
+      - name: Validate custom FleetSec Semgrep rules with semgrep --test
+        run: semgrep --test --config .semgrep/rules/fleetsec-python-security.yml .semgrep/tests/
+
+      - name: Run Semgrep SAST scan (OWASP + Python + Custom Rules)
+        run: |
+          semgrep scan \
+            --config p/python \
+            --config p/owasp-top-ten \
+            --config .semgrep/rules/fleetsec-python-security.yml \
+            --json \
+            --output semgrep-report.json \
+            app/
+
+      - name: Enforce Quality Gate (0 undocumented CRITICAL/HIGH)
+        run: python3 scripts/check_semgrep_gate.py semgrep-report.json app
+
+      - name: Upload Semgrep report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: semgrep-sast-report
+          path: semgrep-report.json
+
+  # ---------------------------------------------------------------------------
+  # 3. SCA + CycloneDX SBOM — Trivy Filesystem (Direct >= 8.0, Indirect >= 9.0)
+  # ---------------------------------------------------------------------------
+  sca-trivy-sbom:
+    name: SCA & CycloneDX SBOM (Trivy FS)
+    needs: detect-changes
+    if: needs.detect-changes.outputs.run_app == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Trivy vulnerability DB
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/trivy
+          key: trivy-db-${{ runner.os }}-${{ hashFiles('app/requirements.txt') }}
+          restore-keys: |
+            trivy-db-${{ runner.os }}-
+
+      - name: Install Trivy
+        run: |
+          curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /usr/local/bin "${TRIVY_VERSION}"
+          trivy --version
+
+      - name: Run Trivy filesystem SCA scan (JSON)
+        run: |
+          trivy fs \
+            --scanners vuln \
+            --format json \
+            --output trivy-fs-report.json \
+            app/
+
+      - name: Enforce Dual CVSSv3 Gate (Direct >= 8.0, Indirect >= 9.0)
+        run: python3 scripts/check_trivy_gate.py trivy-fs-report.json app/requirements.txt
+
+      - name: Generate CycloneDX JSON SBOM
+        run: |
+          trivy fs \
+            --format cyclonedx \
+            --output sbom-cyclonedx.json \
+            app/
+          python3 -c "import json; d=json.load(open('sbom-cyclonedx.json')); print('SBOM format:', d.get('bomFormat'), d.get('specVersion'), '| components:', len(d.get('components', [])))"
+
+      - name: Upload CycloneDX SBOM & Trivy SCA Report
+        uses: actions/upload-artifact@v4
+        with:
+          name: sbom-cyclonedx-and-sca
+          path: |
+            sbom-cyclonedx.json
+            trivy-fs-report.json
+
+  # ---------------------------------------------------------------------------
+  # 4. IaC Security — Terraform Validate/Plan + Checkov (Blocks SG 0.0.0.0/0:22,3389)
+  # ---------------------------------------------------------------------------
+  iac-terraform-checkov:
+    name: IaC Security (Terraform Plan + Checkov)
+    needs: detect-changes
+    if: needs.detect-changes.outputs.run_iac == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+
+      - name: Terraform fmt, init, validate, and deterministic plan
+        working-directory: terraform/environments/prod
+        run: |
+          terraform fmt -check -recursive ../../../modules ../../../terraform
+          terraform init -input=false
+          terraform validate -no-color
+          terraform plan -no-color -input=false > /tmp/terraform-plan.txt
+          tail -n 25 /tmp/terraform-plan.txt
+
+      - name: Run Checkov on modules/security-baseline (strict gate including CKV_AWS_24 & CKV_AWS_25)
+        uses: bridgecrewio/checkov-action@v12
+        with:
+          directory: modules/security-baseline
+          framework: terraform
+          soft_fail: false
+          compact: true
+          quiet: true
+
+  # ---------------------------------------------------------------------------
+  # 5. Security Unit & Regression Tests (V-01 through V-12)
+  # ---------------------------------------------------------------------------
+  unit-security-tests:
+    name: Security Regression Suite (V-01..V-12 + Ley 1581 PII)
+    needs: detect-changes
+    if: needs.detect-changes.outputs.run_app == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: app/requirements.txt
+
+      - name: Install application & test dependencies
+        run: |
+          pip install -r app/requirements.txt pytest==9.2.0 httpx==0.29.0 pyyaml==6.0.4
+
+      - name: Run security remediation tests and validate Sigma YAML rules
+        run: |
+          PYTHONPATH=. pytest -v
+          python3 -c '
+          import glob, yaml
+          req = {"title", "status", "logsource", "detection", "falsepositives", "level"}
+          for p in sorted(glob.glob("ir/sigma/*.yml")):
+              d = yaml.safe_load(open(p))
+              assert not (req - set(d.keys())), f"{p} missing keys"
+              assert "condition" in d["detection"]
+              print("Validated Sigma rule:", p)
+          '
+
+  # ---------------------------------------------------------------------------
+  # 6. Container Build + Pinned Base Image Policy + Trivy Image Scan (Block CRITICAL)
+  # ---------------------------------------------------------------------------
+  container-trivy:
+    name: Container Security (Pinned Tag + Trivy Image CRITICAL Gate)
+    needs: [sast-semgrep, sca-trivy-sbom, unit-security-tests]
+    if: always() && needs.sast-semgrep.result == 'success' && needs.sca-trivy-sbom.result == 'success' && needs.unit-security-tests.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Enforce pinned base image tags (forbid :latest)
+        run: python3 scripts/check_dockerfile_pinned.py app/Dockerfile
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build hardened image with GHA layer cache
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: app/Dockerfile
+          load: true
+          tags: ${{ env.IMAGE_NAME }}:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Cache Trivy DB
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/trivy
+          key: trivy-img-db-${{ runner.os }}
+
+      - name: Install Trivy and run Container Image Scan (Block CRITICAL)
+        run: |
+          curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /usr/local/bin "${TRIVY_VERSION}"
+          trivy image \
+            --severity CRITICAL \
+            --exit-code 1 \
+            --format table \
+            "${IMAGE_NAME}:${GITHUB_SHA}"
+
+  # ---------------------------------------------------------------------------
+  # 7. Authenticated DAST — OWASP ZAP Automation Framework (Bearer JWT + >=80% OpenAPI)
+  # ---------------------------------------------------------------------------
+  dast-owasp-zap:
+    name: Authenticated DAST (OWASP ZAP + Bearer JWT + >=80% OpenAPI)
+    needs: [unit-security-tests]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: app/requirements.txt
+
+      - name: Install runtime dependencies and start ephemeral staging API
+        env:
+          FLEETSEC_ENV: staging
+          FLEETSEC_JWT_SECRET: ephemeral-ci-dast-staging-signing-key-min-32-chars
+          FLEETSEC_RATE_LIMIT_MAX_ATTEMPTS: "5000"
+          FLEETSEC_RATE_LIMIT_WINDOW_SECONDS: "60"
+        run: |
+          pip install -r app/requirements.txt
+          nohup uvicorn app.main:get_asgi_app --factory --host 127.0.0.1 --port 8000 --no-server-header > staging-access.log 2>&1 &
+          for i in $(seq 1 20); do
+            if curl -sf http://127.0.0.1:8000/api/v1/health >/dev/null; then
+              echo "Staging API is healthy."
+              break
+            fi
+            sleep 1
+          done
+          curl -sf http://127.0.0.1:8000/openapi.json -o openapi-staging.json
+
+      - name: Obtain Bearer JWT token from staging auth endpoint
+        id: auth
+        run: |
+          TOKEN="$(curl -sf -X POST http://127.0.0.1:8000/api/v1/auth/login \
+            -H 'Content-Type: application/json' \
+            -d '{"username":"admin","password":"Admin!Fleet2026#Safe"}' \
+            | python3 -c 'import sys,json; print(json.load(sys.stdin)["access_token"])')"
+          echo "::add-mask::$TOKEN"
+          echo "jwt=$TOKEN" >> "$GITHUB_OUTPUT"
+
+      - name: Run OWASP ZAP Automation Framework with Bearer JWT
+        env:
+          ZAP_BEARER_JWT: ${{ steps.auth.outputs.jwt }}
+        run: |
+          mkdir -p zap-out && chmod 777 zap-out
+          docker run --rm --network host \
+            -v "$(pwd):/zap/wrk:rw" \
+            -e "ZAP_BEARER_JWT=${ZAP_BEARER_JWT}" \
+            ghcr.io/zaproxy/zaproxy:stable \
+            zap.sh -cmd -autorun /zap/wrk/dast/zap-automation.yaml
+
+      - name: Extract ZAP-visited staging API paths and evaluate DAST Quality Gate
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 -c '
+          import re
+          paths = set()
+          for line in open("staging-access.log", encoding="utf-8", errors="ignore"):
+              m = re.search(r"\"(?:GET|POST|PUT|DELETE|PATCH|OPTIONS)\s+(/api/v1/[^\s?]+)", line)
+              if m:
+                  paths.add("http://127.0.0.1:8000" + m.group(1))
+          open("visited-urls.txt", "w").write("\n".join(sorted(paths)) + "\n")
+          print("Visited API endpoints during ZAP scan:", sorted(paths))
+          '
+          python3 dast/evaluate_zap_report.py zap-out/zap-report.json openapi-staging.json visited-urls.txt
+
+      - name: Upload OWASP ZAP DAST report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: owasp-zap-dast-report
+          path: |
+            zap-out/zap-report.json
+            staging-access.log
+
+  # ---------------------------------------------------------------------------
+  # 8. Final DevSecOps Quality Gate Summary
+  # ---------------------------------------------------------------------------
+  devsecops-gate:
+    name: DevSecOps Release Gate
+    needs:
+      - secrets-gitleaks
+      - sast-semgrep
+      - sca-trivy-sbom
+      - iac-terraform-checkov
+      - unit-security-tests
+      - container-trivy
+      - dast-owasp-zap
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Verify all mandatory DevSecOps stages succeeded
+        run: |
+          for res in \
+            "${{ needs.secrets-gitleaks.result }}" \
+            "${{ needs.sast-semgrep.result }}" \
+            "${{ needs.sca-trivy-sbom.result }}" \
+            "${{ needs.iac-terraform-checkov.result }}" \
+            "${{ needs.unit-security-tests.result }}" \
+            "${{ needs.container-trivy.result }}" \
+            "${{ needs.dast-owasp-zap.result }}"; do
+            if [ "$res" != "success" ] && [ "$res" != "skipped" ]; then
+              echo "::error::DevSecOps release gate blocked (stage result: $res)"
+              exit 1
+            fi
+          done
+          echo "All FleetSec DevSecOps security gates PASSED."

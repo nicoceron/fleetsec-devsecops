@@ -1,0 +1,19 @@
+# FleetSec CODEOWNERS — Security Governance & Break-Glass Dual Approval
+# Branch protection on `main` requires at least 2 approving reviews from CODEOWNERS
+# for any modification to security pipelines, IaC baselines, detection rules, or break-glass overrides.
+# (In a multi-engineer organization, replace secondary handle with @fleetsec/security-lead and @fleetsec/ciso.)
+
+# Break-Glass audit log & emergency exception controls (minimum 2 approvers required)
+/docs/security/break-glass-log.md @nicoceron @fleetsec/security-approvers @fleetsec/platform-lead
+
+# DevSecOps CI/CD workflows & quality gates
+/.github/workflows/ @nicoceron @fleetsec/security-approvers
+/.semgrep/ @nicoceron @fleetsec/security-approvers
+/.gitleaks.toml @nicoceron @fleetsec/security-approvers
+/dast/ @nicoceron @fleetsec/security-approvers
+/scripts/ @nicoceron @fleetsec/security-approvers
+
+# AWS Hardening IaC baseline & IR detection rules
+/modules/security-baseline/ @nicoceron @fleetsec/security-approvers @fleetsec/cloud-infra
+/terraform/ @nicoceron @fleetsec/security-approvers @fleetsec/cloud-infra
+/ir/ @nicoceron @fleetsec/security-approvers
