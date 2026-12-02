@@ -24,6 +24,11 @@ def render() -> None:
     findings_html = []
     for f in data["findings"]:
         sc = sev_class(f["severity"])
+        evidence_class = {
+            "Abierto": "status-open",
+            "Control parcial": "status-partial",
+        }.get(f["status"], "status-ok")
+        severity = {"CRITICAL": "CRÍTICA", "HIGH": "ALTA", "MEDIUM": "MEDIA"}[f["severity"]]
         findings_html.append(
             f"""
             <div class="finding">
@@ -32,7 +37,7 @@ def render() -> None:
                   <span class="fid">{html.escape(f['id'])}</span>
                   <span class="ftitle">{html.escape(f['title'])}</span>
                 </div>
-                <span class="pill {sc}">{html.escape(f['cvss_score'])} {html.escape(f['severity'])}</span>
+                <span class="pill {sc}">{html.escape(f['cvss_score'])} {severity}</span>
               </div>
               <table class="meta-tbl">
                 <tr>
@@ -41,13 +46,13 @@ def render() -> None:
                 </tr>
                 <tr>
                   <td><strong>OWASP Top 10 (2021):</strong> {html.escape(f['owasp'])}</td>
-                  <td><strong>Estado:</strong> <span class="status-ok">{html.escape(f['status'])}</span></td>
+                  <td><strong>Estado</strong> <span class="{evidence_class}">{html.escape(f['status'])}</span></td>
                 </tr>
               </table>
-              <p><strong>Hallazgo y Verificación en Entorno Local:</strong> {html.escape(f['verification'])}</p>
+              <p class="finding-detail"><strong>Verificación</strong> {html.escape(f['verification'])}</p>
               <div class="code-box">{html.escape(f['evidence'])}</div>
-              <p><strong>Impacto C/I/D y Ley 1581:</strong> {html.escape(f['impact'])}</p>
-              <p><strong>Remediación Implementada y Prueba de Regresión:</strong> {html.escape(f['remediation'])}</p>
+              <p class="finding-detail"><strong>Impacto</strong> {html.escape(f['impact'])}</p>
+              <p class="finding-detail"><strong>Remediación</strong> {html.escape(f['remediation'])}</p>
             </div>
             """
         )
@@ -62,7 +67,7 @@ def render() -> None:
               <td>{html.escape(ep['environment'])}</td>
               <td>{html.escape(ep['auth'])}</td>
               <td>{html.escape(ep['findings'])}</td>
-              <td><span class="status-ok">{html.escape(ep['status'])}</span></td>
+              <td>{html.escape(ep['status'])}</td>
             </tr>
             """
         )
@@ -73,7 +78,12 @@ def render() -> None:
 <meta charset="UTF-8">
 <title>Informe VAPT y Remediación — FleetSec S.A.S.</title>
 <style>
-  @page {{ size: letter; margin: 15mm 16mm; }}
+  @page {{
+    size: letter;
+    margin: 15mm 16mm;
+    @bottom-left {{ content: "FleetSec S.A.S. · Evaluación local"; color: #475569; font-size: 8pt; }}
+    @bottom-right {{ content: counter(page) " / " counter(pages); color: #475569; font-size: 8pt; }}
+  }}
   * {{ box-sizing: border-box; }}
   body {{
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -100,6 +110,7 @@ def render() -> None:
     margin: 14px 0 8px 0;
     border-left: 3.5px solid #1e3a8a;
     padding-left: 8px;
+    break-after: avoid;
   }}
   .kpi-row {{ display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; margin: 10px 0 12px 0; }}
   .kpi {{ background: #f8fafc; border: 1px solid #cbd5e1; border-top: 3px solid #1e3a8a; border-radius: 4px; padding: 8px 10px; }}
@@ -126,12 +137,13 @@ def render() -> None:
   }}
   .fid {{ font-weight: 800; color: #1e3a8a; margin-right: 6px; font-size: 9.8pt; }}
   .ftitle {{ font-weight: 700; font-size: 9.8pt; }}
-  .pill {{ font-size: 7.8pt; font-weight: 700; padding: 2px 8px; border-radius: 12px; color: #fff; }}
+  .pill {{ font-size: 7.8pt; font-weight: 700; padding: 2px 8px; border-radius: 12px; color: #fff; white-space: nowrap; }}
   .pill.crit {{ background: #991b1b; }}
   .pill.high {{ background: #c2410c; }}
   .pill.med {{ background: #b45309; }}
   .meta-tbl {{ width: 100%; border-collapse: collapse; margin-bottom: 6px; font-size: 8.3pt; }}
   .meta-tbl td {{ padding: 2px 4px; background: #f8fafc; border: 1px solid #e2e8f0; }}
+  .finding-detail strong, .meta-tbl strong {{ margin-right: 0.35em; }}
   .code-box {{
     background: #0f172a;
     color: #e2e8f0;
@@ -140,15 +152,19 @@ def render() -> None:
     padding: 6px 8px;
     border-radius: 4px;
     white-space: pre-wrap;
+    overflow-wrap: anywhere;
     margin: 5px 0 6px 0;
   }}
   .status-ok {{ color: #047857; font-weight: 700; }}
-  table.surface {{ width: 100%; border-collapse: collapse; font-size: 8.1pt; margin-top: 8px; }}
+  .status-partial {{ color: #92400e; font-weight: 700; }}
+  .status-open {{ color: #991b1b; font-weight: 700; }}
+  table.surface {{ width: 100%; border-collapse: collapse; font-size: 8.1pt; margin-top: 8px; table-layout: fixed; }}
+  table.surface tr {{ break-inside: avoid; }}
   table.surface th {{ background: #1e293b; color: #fff; text-align: left; padding: 6px; }}
-  table.surface td {{ border: 1px solid #cbd5e1; padding: 5px 6px; vertical-align: top; }}
+  table.surface td {{ border: 1px solid #cbd5e1; padding: 5px 6px; vertical-align: top; overflow-wrap: anywhere; }}
   table.surface tr:nth-child(even) td {{ background: #f8fafc; }}
   code {{ font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 8pt; }}
-  p {{ margin: 0 0 5px 0; text-align: justify; }}
+  p {{ margin: 0 0 5px 0; }}
   ul {{ margin: 4px 0 8px 0; padding-left: 18px; }}
   li {{ margin-bottom: 4px; }}
 </style>
@@ -157,63 +173,75 @@ def render() -> None:
   <div class="cover-head">
     <div>
       <h1>Informe VAPT y Plan de Remediación — FleetSec S.A.S.</h1>
-      <p class="sub">Evaluación de Vulnerabilidades en Aplicaciones y APIs · Entorno OWASP Juice Shop v20.5.0 + API FleetSec Hardened · 2 de diciembre de 2026</p>
+      <p class="sub">Prueba técnica de ciberseguridad · Santiago Nicolás Cerón Dimaté · 2 de diciembre de 2026</p>
     </div>
-    <div class="badge">Riesgo Inicial: CRÍTICO</div>
+    <div class="badge">ENTREGABLE 02</div>
   </div>
 
-  <h2>1. Resumen Ejecutivo (Dirección y Gestión de Riesgo)</h2>
+  <h2>1. Resumen ejecutivo</h2>
   <div class="kpi-row">
-    <div class="kpi crit"><div class="lbl">Riesgo Inicial</div><div class="val">CRÍTICO</div><div class="sub">3 Críticos · 7 Altos · 2 Medios</div></div>
-    <div class="kpi"><div class="lbl">Hallazgos Auditados</div><div class="val">12 / 10</div><div class="sub">10 base + 2 hallazgos bonus</div></div>
-    <div class="kpi ok"><div class="lbl">Remediados</div><div class="val">12 / 12</div><div class="sub">100% cubiertos por pytest CI</div></div>
-    <div class="kpi ok"><div class="lbl">Riesgo Residual</div><div class="val">BAJO</div><div class="sub">Sujeto a WAF + pipeline CI</div></div>
+    <div class="kpi"><div class="lbl">Clases evaluadas</div><div class="val">12</div><div class="sub">3 críticas · 7 altas · 2 medias</div></div>
+    <div class="kpi ok"><div class="lbl">Pruebas aprobadas</div><div class="val">18 / 18</div><div class="sub">Regresión local</div></div>
+    <div class="kpi ok"><div class="lbl">Controles verificados</div><div class="val">10</div><div class="sub">En el alcance probado</div></div>
+    <div class="kpi crit"><div class="lbl">Pendientes</div><div class="val">2</div><div class="sub">V-03 parcial · V-10 abierto</div></div>
   </div>
 
   <p>
-    Como parte del plan de choque tras la brecha de seguridad en FleetSec S.A.S. (+60,000 vehículos monitoreados y datos personales
-    regulados por la Ley 1581 de 2012), se condujo una evaluación VAPT estructurada sobre la aplicación vulnerable de referencia
-    (<strong>OWASP Juice Shop v20.5.0</strong> desplegada en contenedor local aislado) y se construyó la versión endurecida de la API
-    de telemetría (<code>app/</code>) remediando el <strong>100% de las 12 clases de vulnerabilidades identificadas</strong> (10 obligatorias
-    más 2 hallazgos adicionales de autorización funcional y configuración CORS/cabeceras).
+    El ejercicio cubre diez clases obligatorias y dos adicionales para el escenario de telemetría de FleetSec S.A.S.
+    Las puntuaciones CVSS v3.1 expresan la severidad base de los escenarios de referencia. Los estados de las fichas
+    reflejan la evidencia observada en la versión local de FleetSec.
   </p>
 
   <div class="exec-box">
-    <strong>Top 3 Hallazgos de Mayor Impacto para el Negocio:</strong>
+    <strong>Escenarios críticos del ejercicio</strong>
     <ul>
-      <li><strong>1. Inyección SQL (V-01, Crítico 9.8):</strong> Permite a un usuario externo sin cuenta leer o alterar registros completos de conductores y vehículos, exponiendo a FleetSec a sanciones de la SIC bajo Ley 1581.</li>
-      <li><strong>2. Autenticación Rota / Tokens sin Firma (V-02, Crítico 9.1):</strong> Permite suplantar la identidad de administradores sin conocer su contraseña, habilitando acceso total a la operación de flotas.</li>
-      <li><strong>3. Credenciales Fijas en Código Fuente (V-10, Crítico 9.0):</strong> Secretos incrustados en repositorios o configuraciones permiten acceso no autorizado sostenido a bases de datos y cuentas en la nube, alineado con el vector raíz del incidente reciente.</li>
+      <li>La inyección SQL (V-01, 9.8) podría comprometer registros de vehículos y conductores. La búsqueda local usa parámetros SQL y superó la prueba de rechazo.</li>
+      <li>La aceptación de JWT sin firma (V-02, 9.1) permitiría suplantar cuentas. La suite verificó que FleetSec rechaza esa clase de token.</li>
+      <li>Las credenciales fijas (V-10, 9.0) siguen presentes en los valores de arranque y en la configuración de demostración. Su eliminación es un requisito de cierre antes de reutilizar la configuración.</li>
     </ul>
   </div>
 
-  <p>
-    <strong>Acción Inmediata Recomendada:</strong> Promover a producción la versión endurecida de la API (que ya pasa el 100% de las
-    18 pruebas automáticas de seguridad en <code>tests/</code>), activar de forma obligatoria los quality gates del pipeline DevSecOps
-    (Semgrep, Gitleaks, Trivy, Checkov y OWASP ZAP DAST) y rotar la totalidad de credenciales expuestas hacia AWS Secrets Manager
-    con rotación automática cada 30 días.
-  </p>
+  <h2>Alcance y método</h2>
+  <ul>
+    <li><strong>OWASP Juice Shop v20.5.0</strong> en <code>127.0.0.1:3000</code>. Evidencia HTTP de portada y versión. La explotación de retos queda sin verificar en este informe.</li>
+    <li><strong>FleetSec API 1.0.0</strong> en <code>127.0.0.1:8000</code>. Inventario OpenAPI 3.1.0, solicitudes HTTP de control y observación de un evento redactado en el contenedor.</li>
+    <li><strong>Regresión local y lectura de código.</strong> <code>PYTHONPATH=. .venv/bin/pytest -v</code> obtuvo 18 aprobadas y una advertencia de deprecación de TestClient. Las pruebas de rutas se ejecutan en memoria con datos de prueba.</li>
+    <li><strong>Límites de alcance.</strong> Docker publica ambos servicios en loopback y los conecta al mismo puente. Producción, AWS y la ejecución de DAST quedan fuera de la evidencia presentada.</li>
+  </ul>
+
+  <h2>Criterios de cierre</h2>
+  <p>V-10 requiere retirar los valores fijos y rotar cualquier credencial reutilizada. V-03 requiere cerrar ante errores de DNS antes de incorporar el envío de webhooks. La evidencia local no permite asignar un nivel de riesgo residual a producción.</p>
+
+  <h2>Referencias</h2>
+  <ul>
+    <li><a href="https://www.first.org/cvss/v3.1/specification-document">FIRST · Especificación CVSS v3.1</a></li>
+    <li><a href="https://top10.owasp.org/2021/">OWASP · Top 10:2021</a> y <a href="https://github.com/juice-shop/juice-shop/releases/tag/v20.5.0">Juice Shop v20.5.0</a></li>
+    <li><a href="https://sedeelectronica.sic.gov.co/sites/default/files/normatividad/Ley_1581_2012.pdf">SIC · Ley Estatutaria 1581 de 2012</a></li>
+  </ul>
 
   <div class="page-break"></div>
-  <h2>2. Fichas Técnicas por Hallazgo (V-01 a V-10 + Bonus V-11 y V-12)</h2>
+  <h2>2. Fichas técnicas por hallazgo</h2>
   {"".join(findings_html)}
 
   <div class="page-break"></div>
-  <h2>3. Mapa de Superficie de Ataque Auditada</h2>
+  <h2>3. Superficie HTTP comprobada</h2>
   <p>
-    Inventario consolidado de los endpoints evaluados durante el ejercicio VAPT (entorno vulnerable de referencia en
-    <code>127.0.0.1:3000</code> y superficie productiva endurecida de FleetSec en <code>127.0.0.1:8000</code> verificada mediante
-    OpenAPI 3.1, <code>pytest</code> y OWASP ZAP Automation Framework).
+    Se incluyen las rutas consultadas en Juice Shop y todas las operaciones de la API FleetSec que declara OpenAPI,
+    junto con sus rutas de documentación y el preflight de salud. La última columna registra la respuesta HTTP del contenedor.
   </p>
   <table class="surface">
+    <colgroup>
+      <col style="width: 9%"><col style="width: 29%"><col style="width: 12%">
+      <col style="width: 13%"><col style="width: 13%"><col style="width: 24%">
+    </colgroup>
     <thead>
       <tr>
         <th>Método</th>
         <th>Endpoint</th>
         <th>Entorno</th>
-        <th>Autenticación Requerida</th>
-        <th>Hallazgos Asociados</th>
-        <th>Estado Post-Remediación</th>
+        <th>Acceso</th>
+        <th>Hallazgos</th>
+        <th>Respuesta observada</th>
       </tr>
     </thead>
     <tbody>
