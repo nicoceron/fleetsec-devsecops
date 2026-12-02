@@ -1,0 +1,3647 @@
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  + create
+
+Terraform will perform the following actions:
+
+  # module.security_baseline.aws_cloudtrail.org_audit will be created
+  + resource "aws_cloudtrail" "org_audit" {
+      + arn                           = (known after apply)
+      + cloud_watch_logs_group_arn    = (known after apply)
+      + cloud_watch_logs_role_arn     = (known after apply)
+      + enable_log_file_validation    = true
+      + enable_logging                = true
+      + home_region                   = (known after apply)
+      + id                            = (known after apply)
+      + include_global_service_events = true
+      + is_multi_region_trail         = true
+      + is_organization_trail         = false
+      + kms_key_id                    = (known after apply)
+      + name                          = "fleetsec-prod-audit-trail"
+      + s3_bucket_name                = (known after apply)
+      + s3_key_prefix                 = "cloudtrail"
+      + sns_topic_arn                 = (known after apply)
+      + sns_topic_name                = "fleetsec-prod-security-alerts"
+      + tags                          = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+      + tags_all                      = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+
+      + event_selector {
+          + include_management_events = true
+          + read_write_type           = "All"
+
+          + data_resource {
+              + type   = "AWS::S3::Object"
+              + values = (known after apply)
+            }
+        }
+    }
+
+  # module.security_baseline.aws_cloudwatch_event_rule.guardduty_high_plus will be created
+  + resource "aws_cloudwatch_event_rule" "guardduty_high_plus" {
+      + arn            = (known after apply)
+      + description    = "Route GuardDuty HIGH and CRITICAL findings (severity >= 7.0) to Security Alerts SNS"
+      + event_bus_name = "default"
+      + event_pattern  = jsonencode(
+            {
+              + detail      = {
+                  + severity = [
+                      + {
+                          + numeric = [
+                              + ">=",
+                              + 7,
+                            ]
+                        },
+                    ]
+                }
+              + detail-type = [
+                  + "GuardDuty Finding",
+                ]
+              + source      = [
+                  + "aws.guardduty",
+                ]
+            }
+        )
+      + force_destroy  = false
+      + id             = (known after apply)
+      + name           = "fleetsec-prod-guardduty-high-critical"
+      + name_prefix    = (known after apply)
+      + tags           = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+      + tags_all       = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+    }
+
+  # module.security_baseline.aws_cloudwatch_event_target.guardduty_to_sns will be created
+  + resource "aws_cloudwatch_event_target" "guardduty_to_sns" {
+      + arn            = (known after apply)
+      + event_bus_name = "default"
+      + force_destroy  = false
+      + id             = (known after apply)
+      + rule           = "fleetsec-prod-guardduty-high-critical"
+      + target_id      = "SendGuardDutyHighToSNS"
+    }
+
+  # module.security_baseline.aws_cloudwatch_log_group.cloudtrail will be created
+  + resource "aws_cloudwatch_log_group" "cloudtrail" {
+      + arn               = (known after apply)
+      + id                = (known after apply)
+      + kms_key_id        = (known after apply)
+      + log_group_class   = (known after apply)
+      + name              = "/aws/cloudtrail/fleetsec-prod"
+      + name_prefix       = (known after apply)
+      + retention_in_days = 365
+      + skip_destroy      = false
+      + tags              = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+      + tags_all          = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+    }
+
+  # module.security_baseline.aws_cloudwatch_log_group.ecs_app will be created
+  + resource "aws_cloudwatch_log_group" "ecs_app" {
+      + arn               = (known after apply)
+      + id                = (known after apply)
+      + kms_key_id        = (known after apply)
+      + log_group_class   = (known after apply)
+      + name              = "/aws/ecs/fleetsec-prod-telemetry-api"
+      + name_prefix       = (known after apply)
+      + retention_in_days = 365
+      + skip_destroy      = false
+      + tags              = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+      + tags_all          = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+    }
+
+  # module.security_baseline.aws_cloudwatch_log_group.vpc_flow_logs will be created
+  + resource "aws_cloudwatch_log_group" "vpc_flow_logs" {
+      + arn               = (known after apply)
+      + id                = (known after apply)
+      + kms_key_id        = (known after apply)
+      + log_group_class   = (known after apply)
+      + name              = "/aws/vpc/fleetsec-prod-flow-logs"
+      + name_prefix       = (known after apply)
+      + retention_in_days = 365
+      + skip_destroy      = false
+      + tags              = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+      + tags_all          = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+    }
+
+  # module.security_baseline.aws_cloudwatch_log_group.waf_alb will be created
+  + resource "aws_cloudwatch_log_group" "waf_alb" {
+      + arn               = (known after apply)
+      + id                = (known after apply)
+      + kms_key_id        = (known after apply)
+      + log_group_class   = (known after apply)
+      + name              = "aws-waf-logs-fleetsec-prod-alb"
+      + name_prefix       = (known after apply)
+      + retention_in_days = 365
+      + skip_destroy      = false
+      + tags              = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+      + tags_all          = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+    }
+
+  # module.security_baseline.aws_cloudwatch_log_group.waf_cloudfront will be created
+  + resource "aws_cloudwatch_log_group" "waf_cloudfront" {
+      + arn               = (known after apply)
+      + id                = (known after apply)
+      + kms_key_id        = (known after apply)
+      + log_group_class   = (known after apply)
+      + name              = "aws-waf-logs-fleetsec-prod-cloudfront"
+      + name_prefix       = (known after apply)
+      + retention_in_days = 365
+      + skip_destroy      = false
+      + tags              = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+      + tags_all          = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+    }
+
+  # module.security_baseline.aws_cloudwatch_log_metric_filter.security["iam_changes"] will be created
+  + resource "aws_cloudwatch_log_metric_filter" "security" {
+      + id             = (known after apply)
+      + log_group_name = "/aws/cloudtrail/fleetsec-prod"
+      + name           = "fleetsec-prod-iam_changes"
+      + pattern        = "{ ($.eventName = DeleteGroupPolicy) || ($.eventName = DeleteRolePolicy) || ($.eventName = DeleteUserPolicy) || ($.eventName = PutGroupPolicy) || ($.eventName = PutRolePolicy) || ($.eventName = PutUserPolicy) || ($.eventName = CreatePolicy) || ($.eventName = DeletePolicy) || ($.eventName = CreatePolicyVersion) || ($.eventName = DeletePolicyVersion) || ($.eventName = AttachRolePolicy) || ($.eventName = DetachRolePolicy) || ($.eventName = AttachUserPolicy) || ($.eventName = DetachUserPolicy) || ($.eventName = AttachGroupPolicy) || ($.eventName = DetachGroupPolicy) || ($.eventName = CreateLoginProfile) }"
+
+      + metric_transformation {
+          + name      = "IAMPolicyChangesCount"
+          + namespace = "FleetSec/SecurityAudit"
+          + unit      = "None"
+          + value     = "1"
+        }
+    }
+
+  # module.security_baseline.aws_cloudwatch_log_metric_filter.security["kms_disable_rotation"] will be created
+  + resource "aws_cloudwatch_log_metric_filter" "security" {
+      + id             = (known after apply)
+      + log_group_name = "/aws/cloudtrail/fleetsec-prod"
+      + name           = "fleetsec-prod-kms_disable_rotation"
+      + pattern        = "{ ($.eventSource = kms.amazonaws.com) && (($.eventName = DisableKeyRotation) || ($.eventName = DisableKey) || ($.eventName = ScheduleKeyDeletion)) }"
+
+      + metric_transformation {
+          + name      = "KMSKeyDisablingOrRotationOffCount"
+          + namespace = "FleetSec/SecurityAudit"
+          + unit      = "None"
+          + value     = "1"
+        }
+    }
+
+  # module.security_baseline.aws_cloudwatch_log_metric_filter.security["root_login"] will be created
+  + resource "aws_cloudwatch_log_metric_filter" "security" {
+      + id             = (known after apply)
+      + log_group_name = "/aws/cloudtrail/fleetsec-prod"
+      + name           = "fleetsec-prod-root_login"
+      + pattern        = "{ $.userIdentity.type = \"Root\" && $.userIdentity.invokedBy NOT EXISTS && $.eventType != \"AwsServiceEvent\" }"
+
+      + metric_transformation {
+          + name      = "RootAccountUsageCount"
+          + namespace = "FleetSec/SecurityAudit"
+          + unit      = "None"
+          + value     = "1"
+        }
+    }
+
+  # module.security_baseline.aws_cloudwatch_log_metric_filter.security["sg_changes"] will be created
+  + resource "aws_cloudwatch_log_metric_filter" "security" {
+      + id             = (known after apply)
+      + log_group_name = "/aws/cloudtrail/fleetsec-prod"
+      + name           = "fleetsec-prod-sg_changes"
+      + pattern        = "{ ($.eventName = AuthorizeSecurityGroupIngress) || ($.eventName = AuthorizeSecurityGroupEgress) || ($.eventName = RevokeSecurityGroupIngress) || ($.eventName = RevokeSecurityGroupEgress) || ($.eventName = CreateSecurityGroup) || ($.eventName = DeleteSecurityGroup) }"
+
+      + metric_transformation {
+          + name      = "SecurityGroupChangesCount"
+          + namespace = "FleetSec/SecurityAudit"
+          + unit      = "None"
+          + value     = "1"
+        }
+    }
+
+  # module.security_baseline.aws_cloudwatch_metric_alarm.security["iam_changes"] will be created
+  + resource "aws_cloudwatch_metric_alarm" "security" {
+      + actions_enabled                       = true
+      + alarm_actions                         = (known after apply)
+      + alarm_description                     = "Detect IAM policy, user, role, or login profile modifications (CIS 4.4)"
+      + alarm_name                            = "fleetsec-prod-alarm-iam_changes"
+      + arn                                   = (known after apply)
+      + comparison_operator                   = "GreaterThanOrEqualToThreshold"
+      + evaluate_low_sample_count_percentiles = (known after apply)
+      + evaluation_periods                    = 1
+      + id                                    = (known after apply)
+      + metric_name                           = "IAMPolicyChangesCount"
+      + namespace                             = "FleetSec/SecurityAudit"
+      + period                                = 300
+      + statistic                             = "Sum"
+      + tags                                  = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+      + tags_all                              = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+      + threshold                             = 1
+      + treat_missing_data                    = "notBreaching"
+    }
+
+  # module.security_baseline.aws_cloudwatch_metric_alarm.security["kms_disable_rotation"] will be created
+  + resource "aws_cloudwatch_metric_alarm" "security" {
+      + actions_enabled                       = true
+      + alarm_actions                         = (known after apply)
+      + alarm_description                     = "Detect DisableKeyRotation, DisableKey, or ScheduleKeyDeletion on CMKs (CIS 4.7)"
+      + alarm_name                            = "fleetsec-prod-alarm-kms_disable_rotation"
+      + arn                                   = (known after apply)
+      + comparison_operator                   = "GreaterThanOrEqualToThreshold"
+      + evaluate_low_sample_count_percentiles = (known after apply)
+      + evaluation_periods                    = 1
+      + id                                    = (known after apply)
+      + metric_name                           = "KMSKeyDisablingOrRotationOffCount"
+      + namespace                             = "FleetSec/SecurityAudit"
+      + period                                = 300
+      + statistic                             = "Sum"
+      + tags                                  = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+      + tags_all                              = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+      + threshold                             = 1
+      + treat_missing_data                    = "notBreaching"
+    }
+
+  # module.security_baseline.aws_cloudwatch_metric_alarm.security["root_login"] will be created
+  + resource "aws_cloudwatch_metric_alarm" "security" {
+      + actions_enabled                       = true
+      + alarm_actions                         = (known after apply)
+      + alarm_description                     = "Detect AWS root account console or API usage (CIS 4.3)"
+      + alarm_name                            = "fleetsec-prod-alarm-root_login"
+      + arn                                   = (known after apply)
+      + comparison_operator                   = "GreaterThanOrEqualToThreshold"
+      + evaluate_low_sample_count_percentiles = (known after apply)
+      + evaluation_periods                    = 1
+      + id                                    = (known after apply)
+      + metric_name                           = "RootAccountUsageCount"
+      + namespace                             = "FleetSec/SecurityAudit"
+      + period                                = 300
+      + statistic                             = "Sum"
+      + tags                                  = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+      + tags_all                              = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+      + threshold                             = 1
+      + treat_missing_data                    = "notBreaching"
+    }
+
+  # module.security_baseline.aws_cloudwatch_metric_alarm.security["sg_changes"] will be created
+  + resource "aws_cloudwatch_metric_alarm" "security" {
+      + actions_enabled                       = true
+      + alarm_actions                         = (known after apply)
+      + alarm_description                     = "Detect Security Group ingress/egress modifications (CIS 4.10)"
+      + alarm_name                            = "fleetsec-prod-alarm-sg_changes"
+      + arn                                   = (known after apply)
+      + comparison_operator                   = "GreaterThanOrEqualToThreshold"
+      + evaluate_low_sample_count_percentiles = (known after apply)
+      + evaluation_periods                    = 1
+      + id                                    = (known after apply)
+      + metric_name                           = "SecurityGroupChangesCount"
+      + namespace                             = "FleetSec/SecurityAudit"
+      + period                                = 300
+      + statistic                             = "Sum"
+      + tags                                  = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+      + tags_all                              = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+      + threshold                             = 1
+      + treat_missing_data                    = "notBreaching"
+    }
+
+  # module.security_baseline.aws_config_config_rule.baseline["cloudtrail-enabled"] will be created
+  + resource "aws_config_config_rule" "baseline" {
+      + arn      = (known after apply)
+      + id       = (known after apply)
+      + name     = "fleetsec-prod-cloudtrail-enabled"
+      + rule_id  = (known after apply)
+      + tags     = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+      + tags_all = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+
+      + evaluation_mode (known after apply)
+
+      + source {
+          + owner             = "AWS"
+          + source_identifier = "CLOUD_TRAIL_ENABLED"
+        }
+    }
+
+  # module.security_baseline.aws_config_config_rule.baseline["encrypted-volumes"] will be created
+  + resource "aws_config_config_rule" "baseline" {
+      + arn      = (known after apply)
+      + id       = (known after apply)
+      + name     = "fleetsec-prod-encrypted-volumes"
+      + rule_id  = (known after apply)
+      + tags     = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+      + tags_all = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+
+      + evaluation_mode (known after apply)
+
+      + source {
+          + owner             = "AWS"
+          + source_identifier = "ENCRYPTED_VOLUMES"
+        }
+    }
+
+  # module.security_baseline.aws_config_config_rule.baseline["guardduty-enabled-centralized"] will be created
+  + resource "aws_config_config_rule" "baseline" {
+      + arn      = (known after apply)
+      + id       = (known after apply)
+      + name     = "fleetsec-prod-guardduty-enabled-centralized"
+      + rule_id  = (known after apply)
+      + tags     = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+      + tags_all = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+
+      + evaluation_mode (known after apply)
+
+      + source {
+          + owner             = "AWS"
+          + source_identifier = "GUARDDUTY_ENABLED_CENTRALIZED"
+        }
+    }
+
+  # module.security_baseline.aws_config_config_rule.baseline["iam-password-policy"] will be created
+  + resource "aws_config_config_rule" "baseline" {
+      + arn      = (known after apply)
+      + id       = (known after apply)
+      + name     = "fleetsec-prod-iam-password-policy"
+      + rule_id  = (known after apply)
+      + tags     = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+      + tags_all = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+
+      + evaluation_mode (known after apply)
+
+      + source {
+          + owner             = "AWS"
+          + source_identifier = "IAM_PASSWORD_POLICY"
+        }
+    }
+
+  # module.security_baseline.aws_config_config_rule.baseline["iam-root-access-key-check"] will be created
+  + resource "aws_config_config_rule" "baseline" {
+      + arn      = (known after apply)
+      + id       = (known after apply)
+      + name     = "fleetsec-prod-iam-root-access-key-check"
+      + rule_id  = (known after apply)
+      + tags     = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+      + tags_all = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+
+      + evaluation_mode (known after apply)
+
+      + source {
+          + owner             = "AWS"
+          + source_identifier = "IAM_ROOT_ACCESS_KEY_CHECK"
+        }
+    }
+
+  # module.security_baseline.aws_config_config_rule.baseline["root-account-mfa-enabled"] will be created
+  + resource "aws_config_config_rule" "baseline" {
+      + arn      = (known after apply)
+      + id       = (known after apply)
+      + name     = "fleetsec-prod-root-account-mfa-enabled"
+      + rule_id  = (known after apply)
+      + tags     = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+      + tags_all = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+
+      + evaluation_mode (known after apply)
+
+      + source {
+          + owner             = "AWS"
+          + source_identifier = "ROOT_ACCOUNT_MFA_ENABLED"
+        }
+    }
+
+  # module.security_baseline.aws_config_config_rule.baseline["s3-bucket-public-read-prohibited"] will be created
+  + resource "aws_config_config_rule" "baseline" {
+      + arn      = (known after apply)
+      + id       = (known after apply)
+      + name     = "fleetsec-prod-s3-bucket-public-read-prohibited"
+      + rule_id  = (known after apply)
+      + tags     = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+      + tags_all = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+
+      + evaluation_mode (known after apply)
+
+      + source {
+          + owner             = "AWS"
+          + source_identifier = "S3_BUCKET_PUBLIC_READ_PROHIBITED"
+        }
+    }
+
+  # module.security_baseline.aws_config_configuration_recorder.main will be created
+  + resource "aws_config_configuration_recorder" "main" {
+      + id       = (known after apply)
+      + name     = "fleetsec-prod-config-recorder"
+      + role_arn = (known after apply)
+
+      + recording_group {
+          + all_supported                 = true
+          + include_global_resource_types = true
+
+          + exclusion_by_resource_types (known after apply)
+
+          + recording_strategy (known after apply)
+        }
+
+      + recording_mode (known after apply)
+    }
+
+  # module.security_baseline.aws_config_configuration_recorder_status.main will be created
+  + resource "aws_config_configuration_recorder_status" "main" {
+      + id         = (known after apply)
+      + is_enabled = true
+      + name       = "fleetsec-prod-config-recorder"
+    }
+
+  # module.security_baseline.aws_config_delivery_channel.main will be created
+  + resource "aws_config_delivery_channel" "main" {
+      + id             = (known after apply)
+      + name           = "fleetsec-prod-config-delivery"
+      + s3_bucket_name = (known after apply)
+      + s3_key_prefix  = "aws-config"
+      + s3_kms_key_arn = (known after apply)
+    }
+
+  # module.security_baseline.aws_db_instance.fleetpay will be created
+  + resource "aws_db_instance" "fleetpay" {
+      + address                               = (known after apply)
+      + allocated_storage                     = 100
+      + apply_immediately                     = false
+      + arn                                   = (known after apply)
+      + auto_minor_version_upgrade            = true
+      + availability_zone                     = (known after apply)
+      + backup_retention_period               = 7
+      + backup_target                         = (known after apply)
+      + backup_window                         = "03:00-04:00"
+      + ca_cert_identifier                    = (known after apply)
+      + character_set_name                    = (known after apply)
+      + copy_tags_to_snapshot                 = true
+      + database_insights_mode                = (known after apply)
+      + db_name                               = "fleetpay"
+      + db_subnet_group_name                  = "fleetsec-prod-rds-subnet-group"
+      + dedicated_log_volume                  = false
+      + delete_automated_backups              = true
+      + deletion_protection                   = true
+      + domain_fqdn                           = (known after apply)
+      + enabled_cloudwatch_logs_exports       = [
+          + "postgresql",
+          + "upgrade",
+        ]
+      + endpoint                              = (known after apply)
+      + engine                                = "postgres"
+      + engine_lifecycle_support              = (known after apply)
+      + engine_version                        = "16.4"
+      + engine_version_actual                 = (known after apply)
+      + final_snapshot_identifier             = "fleetsec-prod-postgres-final"
+      + hosted_zone_id                        = (known after apply)
+      + iam_database_authentication_enabled   = true
+      + id                                    = (known after apply)
+      + identifier                            = "fleetsec-prod-postgres"
+      + identifier_prefix                     = (known after apply)
+      + instance_class                        = "db.t4g.medium"
+      + iops                                  = (known after apply)
+      + kms_key_id                            = (known after apply)
+      + latest_restorable_time                = (known after apply)
+      + license_model                         = (known after apply)
+      + listener_endpoint                     = (known after apply)
+      + maintenance_window                    = "sun:05:00-sun:06:00"
+      + manage_master_user_password           = true
+      + master_user_secret                    = (known after apply)
+      + master_user_secret_kms_key_id         = (known after apply)
+      + max_allocated_storage                 = 500
+      + monitoring_interval                   = 60
+      + monitoring_role_arn                   = (known after apply)
+      + multi_az                              = true
+      + nchar_character_set_name              = (known after apply)
+      + network_type                          = (known after apply)
+      + option_group_name                     = (known after apply)
+      + parameter_group_name                  = "fleetsec-prod-pg16-hardened"
+      + password_wo                           = (write-only attribute)
+      + performance_insights_enabled          = true
+      + performance_insights_kms_key_id       = (known after apply)
+      + performance_insights_retention_period = 7
+      + port                                  = (known after apply)
+      + publicly_accessible                   = false
+      + replica_mode                          = (known after apply)
+      + replicas                              = (known after apply)
+      + resource_id                           = (known after apply)
+      + skip_final_snapshot                   = false
+      + snapshot_identifier                   = (known after apply)
+      + status                                = (known after apply)
+      + storage_encrypted                     = true
+      + storage_throughput                    = (known after apply)
+      + storage_type                          = "gp3"
+      + tags                                  = {
+          + "Compliance"         = "Ley1581-ISO27001-CISv1.4"
+          + "DataClassification" = "Confidential-PII-Ley1581"
+          + "Environment"        = "prod"
+          + "ManagedBy"          = "Terraform"
+          + "Name"               = "fleetsec-prod-postgres"
+          + "Owner"              = "Cybersecurity"
+          + "Project"            = "fleetsec"
+        }
+      + tags_all                              = {
+          + "Compliance"         = "Ley1581-ISO27001-CISv1.4"
+          + "DataClassification" = "Confidential-PII-Ley1581"
+          + "Environment"        = "prod"
+          + "ManagedBy"          = "Terraform"
+          + "Name"               = "fleetsec-prod-postgres"
+          + "Owner"              = "Cybersecurity"
+          + "Project"            = "fleetsec"
+        }
+      + timezone                              = (known after apply)
+      + username                              = "fleetsec_admin"
+      + vpc_security_group_ids                = (known after apply)
+    }
+
+  # module.security_baseline.aws_db_parameter_group.postgres_hardened will be created
+  + resource "aws_db_parameter_group" "postgres_hardened" {
+      + arn          = (known after apply)
+      + description  = "Hardened PostgreSQL 16 parameter group enforcing TLS and connection auditing"
+      + family       = "postgres16"
+      + id           = (known after apply)
+      + name         = "fleetsec-prod-pg16-hardened"
+      + name_prefix  = (known after apply)
+      + skip_destroy = false
+      + tags         = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+      + tags_all     = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+
+      + parameter {
+          + apply_method = "immediate"
+          + name         = "log_connections"
+          + value        = "1"
+        }
+      + parameter {
+          + apply_method = "immediate"
+          + name         = "log_disconnections"
+          + value        = "1"
+        }
+      + parameter {
+          + apply_method = "immediate"
+          + name         = "log_statement"
+          + value        = "ddl"
+        }
+      + parameter {
+          + apply_method = "immediate"
+          + name         = "rds.force_ssl"
+          + value        = "1"
+        }
+    }
+
+  # module.security_baseline.aws_db_subnet_group.data will be created
+  + resource "aws_db_subnet_group" "data" {
+      + arn                     = (known after apply)
+      + description             = "Managed by Terraform"
+      + id                      = (known after apply)
+      + name                    = "fleetsec-prod-rds-subnet-group"
+      + name_prefix             = (known after apply)
+      + subnet_ids              = (known after apply)
+      + supported_network_types = (known after apply)
+      + tags                    = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Name"        = "fleetsec-prod-rds-subnet-group"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+      + tags_all                = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Name"        = "fleetsec-prod-rds-subnet-group"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+      + vpc_id                  = (known after apply)
+    }
+
+  # module.security_baseline.aws_default_security_group.default will be created
+  + resource "aws_default_security_group" "default" {
+      + arn                    = (known after apply)
+      + description            = (known after apply)
+      + egress                 = (known after apply)
+      + id                     = (known after apply)
+      + ingress                = (known after apply)
+      + name                   = (known after apply)
+      + name_prefix            = (known after apply)
+      + owner_id               = (known after apply)
+      + revoke_rules_on_delete = false
+      + tags                   = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Name"        = "fleetsec-prod-default-sg-locked"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+      + tags_all               = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Name"        = "fleetsec-prod-default-sg-locked"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+      + vpc_id                 = (known after apply)
+    }
+
+  # module.security_baseline.aws_eip.nat[0] will be created
+  + resource "aws_eip" "nat" {
+      + allocation_id        = (known after apply)
+      + arn                  = (known after apply)
+      + association_id       = (known after apply)
+      + carrier_ip           = (known after apply)
+      + customer_owned_ip    = (known after apply)
+      + domain               = "vpc"
+      + id                   = (known after apply)
+      + instance             = (known after apply)
+      + ipam_pool_id         = (known after apply)
+      + network_border_group = (known after apply)
+      + network_interface    = (known after apply)
+      + private_dns          = (known after apply)
+      + private_ip           = (known after apply)
+      + ptr_record           = (known after apply)
+      + public_dns           = (known after apply)
+      + public_ip            = (known after apply)
+      + public_ipv4_pool     = (known after apply)
+      + tags                 = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Name"        = "fleetsec-prod-nat-eip-0"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+      + tags_all             = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Name"        = "fleetsec-prod-nat-eip-0"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+      + vpc                  = (known after apply)
+    }
+
+  # module.security_baseline.aws_eip.nat[1] will be created
+  + resource "aws_eip" "nat" {
+      + allocation_id        = (known after apply)
+      + arn                  = (known after apply)
+      + association_id       = (known after apply)
+      + carrier_ip           = (known after apply)
+      + customer_owned_ip    = (known after apply)
+      + domain               = "vpc"
+      + id                   = (known after apply)
+      + instance             = (known after apply)
+      + ipam_pool_id         = (known after apply)
+      + network_border_group = (known after apply)
+      + network_interface    = (known after apply)
+      + private_dns          = (known after apply)
+      + private_ip           = (known after apply)
+      + ptr_record           = (known after apply)
+      + public_dns           = (known after apply)
+      + public_ip            = (known after apply)
+      + public_ipv4_pool     = (known after apply)
+      + tags                 = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Name"        = "fleetsec-prod-nat-eip-1"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+      + tags_all             = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Name"        = "fleetsec-prod-nat-eip-1"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+      + vpc                  = (known after apply)
+    }
+
+  # module.security_baseline.aws_flow_log.to_cloudwatch will be created
+  + resource "aws_flow_log" "to_cloudwatch" {
+      + arn                      = (known after apply)
+      + iam_role_arn             = (known after apply)
+      + id                       = (known after apply)
+      + log_destination          = (known after apply)
+      + log_destination_type     = "cloud-watch-logs"
+      + log_format               = (known after apply)
+      + log_group_name           = (known after apply)
+      + max_aggregation_interval = 600
+      + tags                     = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Name"        = "fleetsec-prod-flowlog-cw"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+      + tags_all                 = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Name"        = "fleetsec-prod-flowlog-cw"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+      + traffic_type             = "ALL"
+      + vpc_id                   = (known after apply)
+    }
+
+  # module.security_baseline.aws_flow_log.to_s3 will be created
+  + resource "aws_flow_log" "to_s3" {
+      + arn                      = (known after apply)
+      + id                       = (known after apply)
+      + log_destination          = (known after apply)
+      + log_destination_type     = "s3"
+      + log_format               = (known after apply)
+      + log_group_name           = (known after apply)
+      + max_aggregation_interval = 600
+      + tags                     = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Name"        = "fleetsec-prod-flowlog-s3"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+      + tags_all                 = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Name"        = "fleetsec-prod-flowlog-s3"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+      + traffic_type             = "ALL"
+      + vpc_id                   = (known after apply)
+    }
+
+  # module.security_baseline.aws_guardduty_detector.main will be created
+  + resource "aws_guardduty_detector" "main" {
+      + account_id                   = (known after apply)
+      + arn                          = (known after apply)
+      + enable                       = true
+      + finding_publishing_frequency = "FIFTEEN_MINUTES"
+      + id                           = (known after apply)
+      + tags                         = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+      + tags_all                     = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+
+      + datasources (known after apply)
+    }
+
+  # module.security_baseline.aws_guardduty_detector_feature.malware_protection will be created
+  + resource "aws_guardduty_detector_feature" "malware_protection" {
+      + detector_id = (known after apply)
+      + id          = (known after apply)
+      + name        = "EBS_MALWARE_PROTECTION"
+      + status      = "ENABLED"
+    }
+
+  # module.security_baseline.aws_guardduty_detector_feature.s3_protection will be created
+  + resource "aws_guardduty_detector_feature" "s3_protection" {
+      + detector_id = (known after apply)
+      + id          = (known after apply)
+      + name        = "S3_DATA_EVENTS"
+      + status      = "ENABLED"
+    }
+
+  # module.security_baseline.aws_guardduty_threatintelset.fleetsec_ioc_blocklist will be created
+  + resource "aws_guardduty_threatintelset" "fleetsec_ioc_blocklist" {
+      + activate    = true
+      + arn         = (known after apply)
+      + detector_id = (known after apply)
+      + format      = "TXT"
+      + id          = (known after apply)
+      + location    = "https://s3.amazonaws.com/fleetsec-prod-security-logs-111122223333/threat-intel/guardduty-threat-intel-set.txt"
+      + name        = "fleetsec-prod-threat-intel-set"
+      + tags        = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+      + tags_all    = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+    }
+
+  # module.security_baseline.aws_iam_account_password_policy.strict will be created
+  + resource "aws_iam_account_password_policy" "strict" {
+      + allow_users_to_change_password = true
+      + expire_passwords               = (known after apply)
+      + hard_expiry                    = false
+      + id                             = (known after apply)
+      + max_password_age               = 90
+      + minimum_password_length        = 14
+      + password_reuse_prevention      = 24
+      + require_lowercase_characters   = true
+      + require_numbers                = true
+      + require_symbols                = true
+      + require_uppercase_characters   = true
+    }
+
+  # module.security_baseline.aws_iam_role.aws_config will be created
+  + resource "aws_iam_role" "aws_config" {
+      + arn                   = (known after apply)
+      + assume_role_policy    = jsonencode(
+            {
+              + Statement = [
+                  + {
+                      + Action    = "sts:AssumeRole"
+                      + Effect    = "Allow"
+                      + Principal = {
+                          + Service = "config.amazonaws.com"
+                        }
+                    },
+                ]
+              + Version   = "2012-10-17"
+            }
+        )
+      + create_date           = (known after apply)
+      + force_detach_policies = false
+      + id                    = (known after apply)
+      + managed_policy_arns   = (known after apply)
+      + max_session_duration  = 3600
+      + name                  = "fleetsec-prod-aws-config-role"
+      + name_prefix           = (known after apply)
+      + path                  = "/"
+      + tags                  = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+      + tags_all              = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+      + unique_id             = (known after apply)
+
+      + inline_policy (known after apply)
+    }
+
+  # module.security_baseline.aws_iam_role.cloudtrail_cw will be created
+  + resource "aws_iam_role" "cloudtrail_cw" {
+      + arn                   = (known after apply)
+      + assume_role_policy    = jsonencode(
+            {
+              + Statement = [
+                  + {
+                      + Action    = "sts:AssumeRole"
+                      + Effect    = "Allow"
+                      + Principal = {
+                          + Service = "cloudtrail.amazonaws.com"
+                        }
+                    },
+                ]
+              + Version   = "2012-10-17"
+            }
+        )
+      + create_date           = (known after apply)
+      + force_detach_policies = false
+      + id                    = (known after apply)
+      + managed_policy_arns   = (known after apply)
+      + max_session_duration  = 3600
+      + name                  = "fleetsec-prod-cloudtrail-cw-role"
+      + name_prefix           = (known after apply)
+      + path                  = "/"
+      + tags                  = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+      + tags_all              = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+      + unique_id             = (known after apply)
+
+      + inline_policy (known after apply)
+    }
+
+  # module.security_baseline.aws_iam_role.ecs_task_execution will be created
+  + resource "aws_iam_role" "ecs_task_execution" {
+      + arn                   = (known after apply)
+      + assume_role_policy    = jsonencode(
+            {
+              + Statement = [
+                  + {
+                      + Action    = "sts:AssumeRole"
+                      + Condition = {
+                          + ArnLike      = {
+                              + "aws:SourceArn" = "arn:aws:ecs:us-east-1:111122223333:*"
+                            }
+                          + StringEquals = {
+                              + "aws:SourceAccount" = "111122223333"
+                            }
+                        }
+                      + Effect    = "Allow"
+                      + Principal = {
+                          + Service = "ecs-tasks.amazonaws.com"
+                        }
+                      + Sid       = "ECSTasksAssumeRole"
+                    },
+                ]
+              + Version   = "2012-10-17"
+            }
+        )
+      + create_date           = (known after apply)
+      + force_detach_policies = false
+      + id                    = (known after apply)
+      + managed_policy_arns   = (known after apply)
+      + max_session_duration  = 3600
+      + name                  = "fleetsec-prod-ecs-task-execution-role"
+      + name_prefix           = (known after apply)
+      + path                  = "/"
+      + tags                  = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+      + tags_all              = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+      + unique_id             = (known after apply)
+
+      + inline_policy (known after apply)
+    }
+
+  # module.security_baseline.aws_iam_role.ecs_telemetry_task will be created
+  + resource "aws_iam_role" "ecs_telemetry_task" {
+      + arn                   = (known after apply)
+      + assume_role_policy    = jsonencode(
+            {
+              + Statement = [
+                  + {
+                      + Action    = "sts:AssumeRole"
+                      + Condition = {
+                          + ArnLike      = {
+                              + "aws:SourceArn" = "arn:aws:ecs:us-east-1:111122223333:*"
+                            }
+                          + StringEquals = {
+                              + "aws:SourceAccount" = "111122223333"
+                            }
+                        }
+                      + Effect    = "Allow"
+                      + Principal = {
+                          + Service = "ecs-tasks.amazonaws.com"
+                        }
+                      + Sid       = "ECSTelemetryAssumeRole"
+                    },
+                ]
+              + Version   = "2012-10-17"
+            }
+        )
+      + create_date           = (known after apply)
+      + force_detach_policies = false
+      + id                    = (known after apply)
+      + managed_policy_arns   = (known after apply)
+      + max_session_duration  = 3600
+      + name                  = "fleetsec-prod-ecs-telemetry-task-role"
+      + name_prefix           = (known after apply)
+      + path                  = "/"
+      + tags                  = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+      + tags_all              = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+      + unique_id             = (known after apply)
+
+      + inline_policy (known after apply)
+    }
+
+  # module.security_baseline.aws_iam_role.rds_enhanced_monitoring will be created
+  + resource "aws_iam_role" "rds_enhanced_monitoring" {
+      + arn                   = (known after apply)
+      + assume_role_policy    = jsonencode(
+            {
+              + Statement = [
+                  + {
+                      + Action    = "sts:AssumeRole"
+                      + Effect    = "Allow"
+                      + Principal = {
+                          + Service = "monitoring.rds.amazonaws.com"
+                        }
+                    },
+                ]
+              + Version   = "2012-10-17"
+            }
+        )
+      + create_date           = (known after apply)
+      + force_detach_policies = false
+      + id                    = (known after apply)
+      + managed_policy_arns   = (known after apply)
+      + max_session_duration  = 3600
+      + name                  = "fleetsec-prod-rds-monitoring-role"
+      + name_prefix           = (known after apply)
+      + path                  = "/"
+      + tags                  = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+      + tags_all              = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+      + unique_id             = (known after apply)
+
+      + inline_policy (known after apply)
+    }
+
+  # module.security_baseline.aws_iam_role.vpc_flow_logs will be created
+  + resource "aws_iam_role" "vpc_flow_logs" {
+      + arn                   = (known after apply)
+      + assume_role_policy    = jsonencode(
+            {
+              + Statement = [
+                  + {
+                      + Action    = "sts:AssumeRole"
+                      + Effect    = "Allow"
+                      + Principal = {
+                          + Service = "vpc-flow-logs.amazonaws.com"
+                        }
+                    },
+                ]
+              + Version   = "2012-10-17"
+            }
+        )
+      + create_date           = (known after apply)
+      + force_detach_policies = false
+      + id                    = (known after apply)
+      + managed_policy_arns   = (known after apply)
+      + max_session_duration  = 3600
+      + name                  = "fleetsec-prod-vpc-flow-logs-role"
+      + name_prefix           = (known after apply)
+      + path                  = "/"
+      + tags                  = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+      + tags_all              = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+      + unique_id             = (known after apply)
+
+      + inline_policy (known after apply)
+    }
+
+  # module.security_baseline.aws_iam_role_policy.aws_config_s3 will be created
+  + resource "aws_iam_role_policy" "aws_config_s3" {
+      + id          = (known after apply)
+      + name        = "fleetsec-prod-aws-config-s3-delivery"
+      + name_prefix = (known after apply)
+      + policy      = (known after apply)
+      + role        = (known after apply)
+    }
+
+  # module.security_baseline.aws_iam_role_policy.cloudtrail_cw will be created
+  + resource "aws_iam_role_policy" "cloudtrail_cw" {
+      + id          = (known after apply)
+      + name        = "fleetsec-prod-cloudtrail-cw-policy"
+      + name_prefix = (known after apply)
+      + policy      = (known after apply)
+      + role        = (known after apply)
+    }
+
+  # module.security_baseline.aws_iam_role_policy.ecs_task_execution_least_privilege will be created
+  + resource "aws_iam_role_policy" "ecs_task_execution_least_privilege" {
+      + id          = (known after apply)
+      + name        = "fleetsec-prod-ecs-execution-scoped"
+      + name_prefix = (known after apply)
+      + policy      = (known after apply)
+      + role        = (known after apply)
+    }
+
+  # module.security_baseline.aws_iam_role_policy.ecs_telemetry_least_privilege will be created
+  + resource "aws_iam_role_policy" "ecs_telemetry_least_privilege" {
+      + id          = (known after apply)
+      + name        = "fleetsec-prod-ecs-telemetry-scoped"
+      + name_prefix = (known after apply)
+      + policy      = (known after apply)
+      + role        = (known after apply)
+    }
+
+  # module.security_baseline.aws_iam_role_policy.vpc_flow_logs will be created
+  + resource "aws_iam_role_policy" "vpc_flow_logs" {
+      + id          = (known after apply)
+      + name        = "fleetsec-prod-vpc-flow-logs-cw"
+      + name_prefix = (known after apply)
+      + policy      = (known after apply)
+      + role        = (known after apply)
+    }
+
+  # module.security_baseline.aws_iam_role_policy_attachment.aws_config_managed will be created
+  + resource "aws_iam_role_policy_attachment" "aws_config_managed" {
+      + id         = (known after apply)
+      + policy_arn = "arn:aws:iam::aws:policy/service-role/AWS_ConfigRole"
+      + role       = "fleetsec-prod-aws-config-role"
+    }
+
+  # module.security_baseline.aws_iam_role_policy_attachment.rds_enhanced_monitoring will be created
+  + resource "aws_iam_role_policy_attachment" "rds_enhanced_monitoring" {
+      + id         = (known after apply)
+      + policy_arn = "arn:aws:iam::aws:policy/service-role/AmazonRDSEnhancedMonitoringRole"
+      + role       = "fleetsec-prod-rds-monitoring-role"
+    }
+
+  # module.security_baseline.aws_internet_gateway.igw will be created
+  + resource "aws_internet_gateway" "igw" {
+      + arn      = (known after apply)
+      + id       = (known after apply)
+      + owner_id = (known after apply)
+      + tags     = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Name"        = "fleetsec-prod-igw"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+      + tags_all = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Name"        = "fleetsec-prod-igw"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+      + vpc_id   = (known after apply)
+    }
+
+  # module.security_baseline.aws_kms_alias.service["ecs"] will be created
+  + resource "aws_kms_alias" "service" {
+      + arn            = (known after apply)
+      + id             = (known after apply)
+      + name           = "alias/fleetsec-prod-ecs"
+      + name_prefix    = (known after apply)
+      + target_key_arn = (known after apply)
+      + target_key_id  = (known after apply)
+    }
+
+  # module.security_baseline.aws_kms_alias.service["monitoring"] will be created
+  + resource "aws_kms_alias" "service" {
+      + arn            = (known after apply)
+      + id             = (known after apply)
+      + name           = "alias/fleetsec-prod-monitoring"
+      + name_prefix    = (known after apply)
+      + target_key_arn = (known after apply)
+      + target_key_id  = (known after apply)
+    }
+
+  # module.security_baseline.aws_kms_alias.service["rds"] will be created
+  + resource "aws_kms_alias" "service" {
+      + arn            = (known after apply)
+      + id             = (known after apply)
+      + name           = "alias/fleetsec-prod-rds"
+      + name_prefix    = (known after apply)
+      + target_key_arn = (known after apply)
+      + target_key_id  = (known after apply)
+    }
+
+  # module.security_baseline.aws_kms_alias.service["s3"] will be created
+  + resource "aws_kms_alias" "service" {
+      + arn            = (known after apply)
+      + id             = (known after apply)
+      + name           = "alias/fleetsec-prod-s3"
+      + name_prefix    = (known after apply)
+      + target_key_arn = (known after apply)
+      + target_key_id  = (known after apply)
+    }
+
+  # module.security_baseline.aws_kms_key.service["ecs"] will be created
+  + resource "aws_kms_key" "service" {
+      + arn                                = (known after apply)
+      + bypass_policy_lockout_safety_check = false
+      + customer_master_key_spec           = "SYMMETRIC_DEFAULT"
+      + deletion_window_in_days            = 30
+      + description                        = "FleetSec CMK for ECS Fargate ephemeral storage, task logs, and runtime secrets"
+      + enable_key_rotation                = true
+      + id                                 = (known after apply)
+      + is_enabled                         = true
+      + key_id                             = (known after apply)
+      + key_usage                          = "ENCRYPT_DECRYPT"
+      + multi_region                       = (known after apply)
+      + policy                             = jsonencode(
+            {
+              + Statement = [
+                  + {
+                      + Action    = "kms:*"
+                      + Effect    = "Allow"
+                      + Principal = {
+                          + AWS = "arn:aws:iam::111122223333:root"
+                        }
+                      + Resource  = "*"
+                      + Sid       = "EnableAccountRootAdministration"
+                    },
+                  + {
+                      + Action    = [
+                          + "kms:Encrypt",
+                          + "kms:Decrypt",
+                          + "kms:ReEncrypt*",
+                          + "kms:GenerateDataKey*",
+                          + "kms:DescribeKey",
+                        ]
+                      + Condition = {
+                          + StringEquals = {
+                              + "aws:SourceAccount" = "111122223333"
+                            }
+                        }
+                      + Effect    = "Allow"
+                      + Principal = {
+                          + Service = [
+                              + "ecs.amazonaws.com",
+                              + "logs.us-east-1.amazonaws.com",
+                            ]
+                        }
+                      + Resource  = "*"
+                      + Sid       = "AllowScopedAWSServiceUsage"
+                    },
+                  + {
+                      + Action    = [
+                          + "kms:CreateGrant",
+                          + "kms:ListGrants",
+                          + "kms:RevokeGrant",
+                        ]
+                      + Condition = {
+                          + Bool         = {
+                              + "kms:GrantIsForAWSResource" = "true"
+                            }
+                          + StringEquals = {
+                              + "aws:SourceAccount" = "111122223333"
+                            }
+                        }
+                      + Effect    = "Allow"
+                      + Principal = {
+                          + Service = [
+                              + "ecs.amazonaws.com",
+                              + "logs.us-east-1.amazonaws.com",
+                            ]
+                        }
+                      + Resource  = "*"
+                      + Sid       = "AllowScopedGrantCreationForAWSServices"
+                    },
+                ]
+              + Version   = "2012-10-17"
+            }
+        )
+      + rotation_period_in_days            = 365
+      + tags                               = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Name"        = "fleetsec-prod-kms-ecs"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+          + "Service"     = "ecs"
+        }
+      + tags_all                           = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Name"        = "fleetsec-prod-kms-ecs"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+          + "Service"     = "ecs"
+        }
+    }
+
+  # module.security_baseline.aws_kms_key.service["monitoring"] will be created
+  + resource "aws_kms_key" "service" {
+      + arn                                = (known after apply)
+      + bypass_policy_lockout_safety_check = false
+      + customer_master_key_spec           = "SYMMETRIC_DEFAULT"
+      + deletion_window_in_days            = 30
+      + description                        = "FleetSec CMK for CloudTrail, CloudWatch Logs, SNS alerts, and Security Logs bucket"
+      + enable_key_rotation                = true
+      + id                                 = (known after apply)
+      + is_enabled                         = true
+      + key_id                             = (known after apply)
+      + key_usage                          = "ENCRYPT_DECRYPT"
+      + multi_region                       = (known after apply)
+      + policy                             = jsonencode(
+            {
+              + Statement = [
+                  + {
+                      + Action    = "kms:*"
+                      + Effect    = "Allow"
+                      + Principal = {
+                          + AWS = "arn:aws:iam::111122223333:root"
+                        }
+                      + Resource  = "*"
+                      + Sid       = "EnableAccountRootAdministration"
+                    },
+                  + {
+                      + Action    = [
+                          + "kms:Encrypt",
+                          + "kms:Decrypt",
+                          + "kms:ReEncrypt*",
+                          + "kms:GenerateDataKey*",
+                          + "kms:DescribeKey",
+                        ]
+                      + Condition = {
+                          + StringEquals = {
+                              + "aws:SourceAccount" = "111122223333"
+                            }
+                        }
+                      + Effect    = "Allow"
+                      + Principal = {
+                          + Service = [
+                              + "cloudtrail.amazonaws.com",
+                              + "logs.us-east-1.amazonaws.com",
+                              + "sns.amazonaws.com",
+                              + "events.amazonaws.com",
+                              + "guardduty.amazonaws.com",
+                              + "s3.amazonaws.com",
+                            ]
+                        }
+                      + Resource  = "*"
+                      + Sid       = "AllowScopedAWSServiceUsage"
+                    },
+                  + {
+                      + Action    = [
+                          + "kms:CreateGrant",
+                          + "kms:ListGrants",
+                          + "kms:RevokeGrant",
+                        ]
+                      + Condition = {
+                          + Bool         = {
+                              + "kms:GrantIsForAWSResource" = "true"
+                            }
+                          + StringEquals = {
+                              + "aws:SourceAccount" = "111122223333"
+                            }
+                        }
+                      + Effect    = "Allow"
+                      + Principal = {
+                          + Service = [
+                              + "cloudtrail.amazonaws.com",
+                              + "logs.us-east-1.amazonaws.com",
+                              + "sns.amazonaws.com",
+                              + "events.amazonaws.com",
+                              + "guardduty.amazonaws.com",
+                              + "s3.amazonaws.com",
+                            ]
+                        }
+                      + Resource  = "*"
+                      + Sid       = "AllowScopedGrantCreationForAWSServices"
+                    },
+                ]
+              + Version   = "2012-10-17"
+            }
+        )
+      + rotation_period_in_days            = 365
+      + tags                               = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Name"        = "fleetsec-prod-kms-monitoring"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+          + "Service"     = "monitoring"
+        }
+      + tags_all                           = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Name"        = "fleetsec-prod-kms-monitoring"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+          + "Service"     = "monitoring"
+        }
+    }
+
+  # module.security_baseline.aws_kms_key.service["rds"] will be created
+  + resource "aws_kms_key" "service" {
+      + arn                                = (known after apply)
+      + bypass_policy_lockout_safety_check = false
+      + customer_master_key_spec           = "SYMMETRIC_DEFAULT"
+      + deletion_window_in_days            = 30
+      + description                        = "FleetSec CMK for RDS PostgreSQL storage, snapshots, Performance Insights, and RDS secrets"
+      + enable_key_rotation                = true
+      + id                                 = (known after apply)
+      + is_enabled                         = true
+      + key_id                             = (known after apply)
+      + key_usage                          = "ENCRYPT_DECRYPT"
+      + multi_region                       = (known after apply)
+      + policy                             = jsonencode(
+            {
+              + Statement = [
+                  + {
+                      + Action    = "kms:*"
+                      + Effect    = "Allow"
+                      + Principal = {
+                          + AWS = "arn:aws:iam::111122223333:root"
+                        }
+                      + Resource  = "*"
+                      + Sid       = "EnableAccountRootAdministration"
+                    },
+                  + {
+                      + Action    = [
+                          + "kms:Encrypt",
+                          + "kms:Decrypt",
+                          + "kms:ReEncrypt*",
+                          + "kms:GenerateDataKey*",
+                          + "kms:DescribeKey",
+                        ]
+                      + Condition = {
+                          + StringEquals = {
+                              + "aws:SourceAccount" = "111122223333"
+                            }
+                        }
+                      + Effect    = "Allow"
+                      + Principal = {
+                          + Service = [
+                              + "rds.amazonaws.com",
+                              + "secretsmanager.amazonaws.com",
+                            ]
+                        }
+                      + Resource  = "*"
+                      + Sid       = "AllowScopedAWSServiceUsage"
+                    },
+                  + {
+                      + Action    = [
+                          + "kms:CreateGrant",
+                          + "kms:ListGrants",
+                          + "kms:RevokeGrant",
+                        ]
+                      + Condition = {
+                          + Bool         = {
+                              + "kms:GrantIsForAWSResource" = "true"
+                            }
+                          + StringEquals = {
+                              + "aws:SourceAccount" = "111122223333"
+                            }
+                        }
+                      + Effect    = "Allow"
+                      + Principal = {
+                          + Service = [
+                              + "rds.amazonaws.com",
+                              + "secretsmanager.amazonaws.com",
+                            ]
+                        }
+                      + Resource  = "*"
+                      + Sid       = "AllowScopedGrantCreationForAWSServices"
+                    },
+                ]
+              + Version   = "2012-10-17"
+            }
+        )
+      + rotation_period_in_days            = 365
+      + tags                               = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Name"        = "fleetsec-prod-kms-rds"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+          + "Service"     = "rds"
+        }
+      + tags_all                           = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Name"        = "fleetsec-prod-kms-rds"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+          + "Service"     = "rds"
+        }
+    }
+
+  # module.security_baseline.aws_kms_key.service["s3"] will be created
+  + resource "aws_kms_key" "service" {
+      + arn                                = (known after apply)
+      + bypass_policy_lockout_safety_check = false
+      + customer_master_key_spec           = "SYMMETRIC_DEFAULT"
+      + deletion_window_in_days            = 30
+      + description                        = "FleetSec CMK for S3 telemetry and application data buckets"
+      + enable_key_rotation                = true
+      + id                                 = (known after apply)
+      + is_enabled                         = true
+      + key_id                             = (known after apply)
+      + key_usage                          = "ENCRYPT_DECRYPT"
+      + multi_region                       = (known after apply)
+      + policy                             = jsonencode(
+            {
+              + Statement = [
+                  + {
+                      + Action    = "kms:*"
+                      + Effect    = "Allow"
+                      + Principal = {
+                          + AWS = "arn:aws:iam::111122223333:root"
+                        }
+                      + Resource  = "*"
+                      + Sid       = "EnableAccountRootAdministration"
+                    },
+                  + {
+                      + Action    = [
+                          + "kms:Encrypt",
+                          + "kms:Decrypt",
+                          + "kms:ReEncrypt*",
+                          + "kms:GenerateDataKey*",
+                          + "kms:DescribeKey",
+                        ]
+                      + Condition = {
+                          + StringEquals = {
+                              + "aws:SourceAccount" = "111122223333"
+                            }
+                        }
+                      + Effect    = "Allow"
+                      + Principal = {
+                          + Service = [
+                              + "s3.amazonaws.com",
+                            ]
+                        }
+                      + Resource  = "*"
+                      + Sid       = "AllowScopedAWSServiceUsage"
+                    },
+                  + {
+                      + Action    = [
+                          + "kms:CreateGrant",
+                          + "kms:ListGrants",
+                          + "kms:RevokeGrant",
+                        ]
+                      + Condition = {
+                          + Bool         = {
+                              + "kms:GrantIsForAWSResource" = "true"
+                            }
+                          + StringEquals = {
+                              + "aws:SourceAccount" = "111122223333"
+                            }
+                        }
+                      + Effect    = "Allow"
+                      + Principal = {
+                          + Service = [
+                              + "s3.amazonaws.com",
+                            ]
+                        }
+                      + Resource  = "*"
+                      + Sid       = "AllowScopedGrantCreationForAWSServices"
+                    },
+                ]
+              + Version   = "2012-10-17"
+            }
+        )
+      + rotation_period_in_days            = 365
+      + tags                               = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Name"        = "fleetsec-prod-kms-s3"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+          + "Service"     = "s3"
+        }
+      + tags_all                           = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Name"        = "fleetsec-prod-kms-s3"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+          + "Service"     = "s3"
+        }
+    }
+
+  # module.security_baseline.aws_lb.app will be created
+  + resource "aws_lb" "app" {
+      + arn                                                          = (known after apply)
+      + arn_suffix                                                   = (known after apply)
+      + client_keep_alive                                            = 3600
+      + desync_mitigation_mode                                       = "defensive"
+      + dns_name                                                     = (known after apply)
+      + drop_invalid_header_fields                                   = true
+      + enable_deletion_protection                                   = true
+      + enable_http2                                                 = true
+      + enable_tls_version_and_cipher_suite_headers                  = false
+      + enable_waf_fail_open                                         = false
+      + enable_xff_client_port                                       = false
+      + enable_zonal_shift                                           = false
+      + enforce_security_group_inbound_rules_on_private_link_traffic = (known after apply)
+      + id                                                           = (known after apply)
+      + idle_timeout                                                 = 60
+      + internal                                                     = false
+      + ip_address_type                                              = (known after apply)
+      + load_balancer_type                                           = "application"
+      + name                                                         = "fleetsec-prod-alb"
+      + name_prefix                                                  = (known after apply)
+      + preserve_host_header                                         = false
+      + security_groups                                              = (known after apply)
+      + subnets                                                      = (known after apply)
+      + tags                                                         = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+      + tags_all                                                     = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+      + vpc_id                                                       = (known after apply)
+      + xff_header_processing_mode                                   = "append"
+      + zone_id                                                      = (known after apply)
+
+      + access_logs {
+          + bucket  = (known after apply)
+          + enabled = true
+          + prefix  = "alb-access-logs"
+        }
+
+      + subnet_mapping (known after apply)
+    }
+
+  # module.security_baseline.aws_nat_gateway.nat[0] will be created
+  + resource "aws_nat_gateway" "nat" {
+      + allocation_id                      = (known after apply)
+      + association_id                     = (known after apply)
+      + connectivity_type                  = "public"
+      + id                                 = (known after apply)
+      + network_interface_id               = (known after apply)
+      + private_ip                         = (known after apply)
+      + public_ip                          = (known after apply)
+      + secondary_private_ip_address_count = (known after apply)
+      + secondary_private_ip_addresses     = (known after apply)
+      + subnet_id                          = (known after apply)
+      + tags                               = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Name"        = "fleetsec-prod-nat-0"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+      + tags_all                           = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Name"        = "fleetsec-prod-nat-0"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+    }
+
+  # module.security_baseline.aws_nat_gateway.nat[1] will be created
+  + resource "aws_nat_gateway" "nat" {
+      + allocation_id                      = (known after apply)
+      + association_id                     = (known after apply)
+      + connectivity_type                  = "public"
+      + id                                 = (known after apply)
+      + network_interface_id               = (known after apply)
+      + private_ip                         = (known after apply)
+      + public_ip                          = (known after apply)
+      + secondary_private_ip_address_count = (known after apply)
+      + secondary_private_ip_addresses     = (known after apply)
+      + subnet_id                          = (known after apply)
+      + tags                               = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Name"        = "fleetsec-prod-nat-1"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+      + tags_all                           = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Name"        = "fleetsec-prod-nat-1"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+    }
+
+  # module.security_baseline.aws_network_acl.data_restricted will be created
+  + resource "aws_network_acl" "data_restricted" {
+      + arn        = (known after apply)
+      + egress     = [
+          + {
+              + action          = "allow"
+              + cidr_block      = "10.0.11.0/24"
+              + from_port       = 1024
+              + protocol        = "tcp"
+              + rule_no         = 100
+              + to_port         = 65535
+                # (1 unchanged attribute hidden)
+            },
+          + {
+              + action          = "allow"
+              + cidr_block      = "10.0.12.0/24"
+              + from_port       = 1024
+              + protocol        = "tcp"
+              + rule_no         = 110
+              + to_port         = 65535
+                # (1 unchanged attribute hidden)
+            },
+        ]
+      + id         = (known after apply)
+      + ingress    = [
+          + {
+              + action          = "allow"
+              + cidr_block      = "10.0.11.0/24"
+              + from_port       = 5432
+              + protocol        = "tcp"
+              + rule_no         = 100
+              + to_port         = 5432
+                # (1 unchanged attribute hidden)
+            },
+          + {
+              + action          = "allow"
+              + cidr_block      = "10.0.12.0/24"
+              + from_port       = 5432
+              + protocol        = "tcp"
+              + rule_no         = 110
+              + to_port         = 5432
+                # (1 unchanged attribute hidden)
+            },
+        ]
+      + owner_id   = (known after apply)
+      + subnet_ids = (known after apply)
+      + tags       = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Name"        = "fleetsec-prod-nacl-data-restricted"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+      + tags_all   = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Name"        = "fleetsec-prod-nacl-data-restricted"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+      + vpc_id     = (known after apply)
+    }
+
+  # module.security_baseline.aws_network_acl_association.data_restricted[0] will be created
+  + resource "aws_network_acl_association" "data_restricted" {
+      + id             = (known after apply)
+      + network_acl_id = (known after apply)
+      + subnet_id      = (known after apply)
+    }
+
+  # module.security_baseline.aws_network_acl_association.data_restricted[1] will be created
+  + resource "aws_network_acl_association" "data_restricted" {
+      + id             = (known after apply)
+      + network_acl_id = (known after apply)
+      + subnet_id      = (known after apply)
+    }
+
+  # module.security_baseline.aws_route_table.app[0] will be created
+  + resource "aws_route_table" "app" {
+      + arn              = (known after apply)
+      + id               = (known after apply)
+      + owner_id         = (known after apply)
+      + propagating_vgws = (known after apply)
+      + route            = [
+          + {
+              + cidr_block                 = "0.0.0.0/0"
+              + nat_gateway_id             = (known after apply)
+                # (11 unchanged attributes hidden)
+            },
+        ]
+      + tags             = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Name"        = "fleetsec-prod-rt-app-0"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+      + tags_all         = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Name"        = "fleetsec-prod-rt-app-0"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+      + vpc_id           = (known after apply)
+    }
+
+  # module.security_baseline.aws_route_table.app[1] will be created
+  + resource "aws_route_table" "app" {
+      + arn              = (known after apply)
+      + id               = (known after apply)
+      + owner_id         = (known after apply)
+      + propagating_vgws = (known after apply)
+      + route            = [
+          + {
+              + cidr_block                 = "0.0.0.0/0"
+              + nat_gateway_id             = (known after apply)
+                # (11 unchanged attributes hidden)
+            },
+        ]
+      + tags             = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Name"        = "fleetsec-prod-rt-app-1"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+      + tags_all         = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Name"        = "fleetsec-prod-rt-app-1"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+      + vpc_id           = (known after apply)
+    }
+
+  # module.security_baseline.aws_route_table.data will be created
+  + resource "aws_route_table" "data" {
+      + arn              = (known after apply)
+      + id               = (known after apply)
+      + owner_id         = (known after apply)
+      + propagating_vgws = (known after apply)
+      + route            = (known after apply)
+      + tags             = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Name"        = "fleetsec-prod-rt-data-isolated"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+      + tags_all         = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Name"        = "fleetsec-prod-rt-data-isolated"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+      + vpc_id           = (known after apply)
+    }
+
+  # module.security_baseline.aws_route_table.public will be created
+  + resource "aws_route_table" "public" {
+      + arn              = (known after apply)
+      + id               = (known after apply)
+      + owner_id         = (known after apply)
+      + propagating_vgws = (known after apply)
+      + route            = [
+          + {
+              + cidr_block                 = "0.0.0.0/0"
+              + gateway_id                 = (known after apply)
+                # (11 unchanged attributes hidden)
+            },
+        ]
+      + tags             = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Name"        = "fleetsec-prod-rt-public"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+      + tags_all         = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Name"        = "fleetsec-prod-rt-public"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+      + vpc_id           = (known after apply)
+    }
+
+  # module.security_baseline.aws_route_table_association.app[0] will be created
+  + resource "aws_route_table_association" "app" {
+      + id             = (known after apply)
+      + route_table_id = (known after apply)
+      + subnet_id      = (known after apply)
+    }
+
+  # module.security_baseline.aws_route_table_association.app[1] will be created
+  + resource "aws_route_table_association" "app" {
+      + id             = (known after apply)
+      + route_table_id = (known after apply)
+      + subnet_id      = (known after apply)
+    }
+
+  # module.security_baseline.aws_route_table_association.data[0] will be created
+  + resource "aws_route_table_association" "data" {
+      + id             = (known after apply)
+      + route_table_id = (known after apply)
+      + subnet_id      = (known after apply)
+    }
+
+  # module.security_baseline.aws_route_table_association.data[1] will be created
+  + resource "aws_route_table_association" "data" {
+      + id             = (known after apply)
+      + route_table_id = (known after apply)
+      + subnet_id      = (known after apply)
+    }
+
+  # module.security_baseline.aws_route_table_association.public[0] will be created
+  + resource "aws_route_table_association" "public" {
+      + id             = (known after apply)
+      + route_table_id = (known after apply)
+      + subnet_id      = (known after apply)
+    }
+
+  # module.security_baseline.aws_route_table_association.public[1] will be created
+  + resource "aws_route_table_association" "public" {
+      + id             = (known after apply)
+      + route_table_id = (known after apply)
+      + subnet_id      = (known after apply)
+    }
+
+  # module.security_baseline.aws_s3_account_public_access_block.account will be created
+  + resource "aws_s3_account_public_access_block" "account" {
+      + account_id              = (known after apply)
+      + block_public_acls       = true
+      + block_public_policy     = true
+      + id                      = (known after apply)
+      + ignore_public_acls      = true
+      + restrict_public_buckets = true
+    }
+
+  # module.security_baseline.aws_s3_bucket.security_logs will be created
+  + resource "aws_s3_bucket" "security_logs" {
+      + acceleration_status         = (known after apply)
+      + acl                         = (known after apply)
+      + arn                         = (known after apply)
+      + bucket                      = "fleetsec-prod-security-logs-111122223333"
+      + bucket_domain_name          = (known after apply)
+      + bucket_prefix               = (known after apply)
+      + bucket_regional_domain_name = (known after apply)
+      + force_destroy               = false
+      + hosted_zone_id              = (known after apply)
+      + id                          = (known after apply)
+      + object_lock_enabled         = true
+      + policy                      = (known after apply)
+      + region                      = (known after apply)
+      + request_payer               = (known after apply)
+      + tags                        = {
+          + "Compliance"         = "Ley1581-ISO27001-CISv1.4"
+          + "DataClassification" = "Confidential-Audit-WORM"
+          + "Environment"        = "prod"
+          + "ManagedBy"          = "Terraform"
+          + "Name"               = "fleetsec-prod-security-logs"
+          + "Owner"              = "Cybersecurity"
+          + "Project"            = "fleetsec"
+        }
+      + tags_all                    = {
+          + "Compliance"         = "Ley1581-ISO27001-CISv1.4"
+          + "DataClassification" = "Confidential-Audit-WORM"
+          + "Environment"        = "prod"
+          + "ManagedBy"          = "Terraform"
+          + "Name"               = "fleetsec-prod-security-logs"
+          + "Owner"              = "Cybersecurity"
+          + "Project"            = "fleetsec"
+        }
+      + website_domain              = (known after apply)
+      + website_endpoint            = (known after apply)
+
+      + cors_rule (known after apply)
+
+      + grant (known after apply)
+
+      + lifecycle_rule (known after apply)
+
+      + logging (known after apply)
+
+      + object_lock_configuration (known after apply)
+
+      + replication_configuration (known after apply)
+
+      + server_side_encryption_configuration (known after apply)
+
+      + versioning (known after apply)
+
+      + website (known after apply)
+    }
+
+  # module.security_baseline.aws_s3_bucket.telemetry_data will be created
+  + resource "aws_s3_bucket" "telemetry_data" {
+      + acceleration_status         = (known after apply)
+      + acl                         = (known after apply)
+      + arn                         = (known after apply)
+      + bucket                      = "fleetsec-prod-telemetry-data-111122223333"
+      + bucket_domain_name          = (known after apply)
+      + bucket_prefix               = (known after apply)
+      + bucket_regional_domain_name = (known after apply)
+      + force_destroy               = false
+      + hosted_zone_id              = (known after apply)
+      + id                          = (known after apply)
+      + object_lock_enabled         = (known after apply)
+      + policy                      = (known after apply)
+      + region                      = (known after apply)
+      + request_payer               = (known after apply)
+      + tags                        = {
+          + "Compliance"         = "Ley1581-ISO27001-CISv1.4"
+          + "DataClassification" = "Confidential-PII-Ley1581"
+          + "Environment"        = "prod"
+          + "ManagedBy"          = "Terraform"
+          + "Name"               = "fleetsec-prod-telemetry-data"
+          + "Owner"              = "Cybersecurity"
+          + "Project"            = "fleetsec"
+        }
+      + tags_all                    = {
+          + "Compliance"         = "Ley1581-ISO27001-CISv1.4"
+          + "DataClassification" = "Confidential-PII-Ley1581"
+          + "Environment"        = "prod"
+          + "ManagedBy"          = "Terraform"
+          + "Name"               = "fleetsec-prod-telemetry-data"
+          + "Owner"              = "Cybersecurity"
+          + "Project"            = "fleetsec"
+        }
+      + website_domain              = (known after apply)
+      + website_endpoint            = (known after apply)
+
+      + cors_rule (known after apply)
+
+      + grant (known after apply)
+
+      + lifecycle_rule (known after apply)
+
+      + logging (known after apply)
+
+      + object_lock_configuration (known after apply)
+
+      + replication_configuration (known after apply)
+
+      + server_side_encryption_configuration (known after apply)
+
+      + versioning (known after apply)
+
+      + website (known after apply)
+    }
+
+  # module.security_baseline.aws_s3_bucket_lifecycle_configuration.security_logs will be created
+  + resource "aws_s3_bucket_lifecycle_configuration" "security_logs" {
+      + bucket                                 = (known after apply)
+      + expected_bucket_owner                  = (known after apply)
+      + id                                     = (known after apply)
+      + transition_default_minimum_object_size = "all_storage_classes_128K"
+
+      + rule {
+          + id     = "archive-security-logs-glacier-180d"
+          + status = "Enabled"
+            # (1 unchanged attribute hidden)
+
+          + abort_incomplete_multipart_upload {
+              + days_after_initiation = 7
+            }
+
+          + filter {
+                # (1 unchanged attribute hidden)
+            }
+
+          + transition {
+              + days          = 180
+              + storage_class = "GLACIER"
+            }
+        }
+    }
+
+  # module.security_baseline.aws_s3_bucket_lifecycle_configuration.telemetry_data will be created
+  + resource "aws_s3_bucket_lifecycle_configuration" "telemetry_data" {
+      + bucket                                 = (known after apply)
+      + expected_bucket_owner                  = (known after apply)
+      + id                                     = (known after apply)
+      + transition_default_minimum_object_size = "all_storage_classes_128K"
+
+      + rule {
+          + id     = "telemetry-to-glacier-180d"
+          + status = "Enabled"
+            # (1 unchanged attribute hidden)
+
+          + abort_incomplete_multipart_upload {
+              + days_after_initiation = 7
+            }
+
+          + filter {
+                # (1 unchanged attribute hidden)
+            }
+
+          + noncurrent_version_transition {
+              + noncurrent_days = 90
+              + storage_class   = "GLACIER"
+            }
+
+          + transition {
+              + days          = 180
+              + storage_class = "GLACIER"
+            }
+        }
+    }
+
+  # module.security_baseline.aws_s3_bucket_logging.telemetry_data will be created
+  + resource "aws_s3_bucket_logging" "telemetry_data" {
+      + bucket        = (known after apply)
+      + id            = (known after apply)
+      + target_bucket = (known after apply)
+      + target_prefix = "s3-access-logs/telemetry-data/"
+    }
+
+  # module.security_baseline.aws_s3_bucket_object_lock_configuration.security_logs will be created
+  + resource "aws_s3_bucket_object_lock_configuration" "security_logs" {
+      + bucket              = (known after apply)
+      + id                  = (known after apply)
+      + object_lock_enabled = "Enabled"
+
+      + rule {
+          + default_retention {
+              + days = 365
+              + mode = "COMPLIANCE"
+            }
+        }
+    }
+
+  # module.security_baseline.aws_s3_bucket_policy.security_logs will be created
+  + resource "aws_s3_bucket_policy" "security_logs" {
+      + bucket = (known after apply)
+      + id     = (known after apply)
+      + policy = (known after apply)
+    }
+
+  # module.security_baseline.aws_s3_bucket_policy.telemetry_data will be created
+  + resource "aws_s3_bucket_policy" "telemetry_data" {
+      + bucket = (known after apply)
+      + id     = (known after apply)
+      + policy = (known after apply)
+    }
+
+  # module.security_baseline.aws_s3_bucket_public_access_block.security_logs will be created
+  + resource "aws_s3_bucket_public_access_block" "security_logs" {
+      + block_public_acls       = true
+      + block_public_policy     = true
+      + bucket                  = (known after apply)
+      + id                      = (known after apply)
+      + ignore_public_acls      = true
+      + restrict_public_buckets = true
+    }
+
+  # module.security_baseline.aws_s3_bucket_public_access_block.telemetry_data will be created
+  + resource "aws_s3_bucket_public_access_block" "telemetry_data" {
+      + block_public_acls       = true
+      + block_public_policy     = true
+      + bucket                  = (known after apply)
+      + id                      = (known after apply)
+      + ignore_public_acls      = true
+      + restrict_public_buckets = true
+    }
+
+  # module.security_baseline.aws_s3_bucket_server_side_encryption_configuration.security_logs will be created
+  + resource "aws_s3_bucket_server_side_encryption_configuration" "security_logs" {
+      + bucket = (known after apply)
+      + id     = (known after apply)
+
+      + rule {
+          + bucket_key_enabled = true
+
+          + apply_server_side_encryption_by_default {
+              + kms_master_key_id = (known after apply)
+              + sse_algorithm     = "aws:kms"
+            }
+        }
+    }
+
+  # module.security_baseline.aws_s3_bucket_server_side_encryption_configuration.telemetry_data will be created
+  + resource "aws_s3_bucket_server_side_encryption_configuration" "telemetry_data" {
+      + bucket = (known after apply)
+      + id     = (known after apply)
+
+      + rule {
+          + bucket_key_enabled = true
+
+          + apply_server_side_encryption_by_default {
+              + kms_master_key_id = (known after apply)
+              + sse_algorithm     = "aws:kms"
+            }
+        }
+    }
+
+  # module.security_baseline.aws_s3_bucket_versioning.security_logs will be created
+  + resource "aws_s3_bucket_versioning" "security_logs" {
+      + bucket = (known after apply)
+      + id     = (known after apply)
+
+      + versioning_configuration {
+          + mfa_delete = (known after apply)
+          + status     = "Enabled"
+        }
+    }
+
+  # module.security_baseline.aws_s3_bucket_versioning.telemetry_data will be created
+  + resource "aws_s3_bucket_versioning" "telemetry_data" {
+      + bucket = (known after apply)
+      + id     = (known after apply)
+
+      + versioning_configuration {
+          + mfa_delete = (known after apply)
+          + status     = "Enabled"
+        }
+    }
+
+  # module.security_baseline.aws_secretsmanager_secret.rds_credentials will be created
+  + resource "aws_secretsmanager_secret" "rds_credentials" {
+      + arn                            = (known after apply)
+      + description                    = "Application credentials for FleetSec RDS PostgreSQL (rotated every 30 days)"
+      + force_overwrite_replica_secret = false
+      + id                             = (known after apply)
+      + kms_key_id                     = (known after apply)
+      + name                           = "fleetsec-prod/rds/fleetpay-app-credentials"
+      + name_prefix                    = (known after apply)
+      + policy                         = (known after apply)
+      + recovery_window_in_days        = 30
+      + tags                           = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Name"        = "fleetsec-prod-rds-credentials"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+          + "Service"     = "rds"
+        }
+      + tags_all                       = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Name"        = "fleetsec-prod-rds-credentials"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+          + "Service"     = "rds"
+        }
+
+      + replica (known after apply)
+    }
+
+  # module.security_baseline.aws_secretsmanager_secret_policy.rds_credentials will be created
+  + resource "aws_secretsmanager_secret_policy" "rds_credentials" {
+      + id         = (known after apply)
+      + policy     = (known after apply)
+      + secret_arn = (known after apply)
+    }
+
+  # module.security_baseline.aws_secretsmanager_secret_rotation.rds_credentials will be created
+  + resource "aws_secretsmanager_secret_rotation" "rds_credentials" {
+      + id                  = (known after apply)
+      + rotate_immediately  = true
+      + rotation_enabled    = (known after apply)
+      + rotation_lambda_arn = "arn:aws:lambda:us-east-1:111122223333:function:fleetsec-rds-secret-rotator"
+      + secret_id           = (known after apply)
+
+      + rotation_rules {
+          + automatically_after_days = 30
+        }
+    }
+
+  # module.security_baseline.aws_security_group.alb will be created
+  + resource "aws_security_group" "alb" {
+      + arn                    = (known after apply)
+      + description            = "ALB ingress strictly limited to HTTP (redirect) and HTTPS from internet"
+      + egress                 = (known after apply)
+      + id                     = (known after apply)
+      + ingress                = (known after apply)
+      + name                   = "fleetsec-prod-sg-alb"
+      + name_prefix            = (known after apply)
+      + owner_id               = (known after apply)
+      + revoke_rules_on_delete = false
+      + tags                   = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Name"        = "fleetsec-prod-sg-alb"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+      + tags_all               = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Name"        = "fleetsec-prod-sg-alb"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+      + vpc_id                 = (known after apply)
+    }
+
+  # module.security_baseline.aws_security_group.app will be created
+  + resource "aws_security_group" "app" {
+      + arn                    = (known after apply)
+      + description            = "ECS application tier accepting traffic solely from ALB"
+      + egress                 = (known after apply)
+      + id                     = (known after apply)
+      + ingress                = (known after apply)
+      + name                   = "fleetsec-prod-sg-app"
+      + name_prefix            = (known after apply)
+      + owner_id               = (known after apply)
+      + revoke_rules_on_delete = false
+      + tags                   = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Name"        = "fleetsec-prod-sg-app"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+      + tags_all               = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Name"        = "fleetsec-prod-sg-app"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+      + vpc_id                 = (known after apply)
+    }
+
+  # module.security_baseline.aws_security_group.data will be created
+  + resource "aws_security_group" "data" {
+      + arn                    = (known after apply)
+      + description            = "RDS PostgreSQL tier accepting TCP 5432 strictly from ECS app SG"
+      + egress                 = (known after apply)
+      + id                     = (known after apply)
+      + ingress                = (known after apply)
+      + name                   = "fleetsec-prod-sg-data"
+      + name_prefix            = (known after apply)
+      + owner_id               = (known after apply)
+      + revoke_rules_on_delete = false
+      + tags                   = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Name"        = "fleetsec-prod-sg-data"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+      + tags_all               = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Name"        = "fleetsec-prod-sg-data"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+      + vpc_id                 = (known after apply)
+    }
+
+  # module.security_baseline.aws_security_group.quarantine will be created
+  + resource "aws_security_group" "quarantine" {
+      + arn                    = (known after apply)
+      + description            = "Forensic isolation Security Group with zero ingress and zero egress rules"
+      + egress                 = (known after apply)
+      + id                     = (known after apply)
+      + ingress                = (known after apply)
+      + name                   = "fleetsec-prod-sg-ir-quarantine"
+      + name_prefix            = (known after apply)
+      + owner_id               = (known after apply)
+      + revoke_rules_on_delete = false
+      + tags                   = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Name"        = "fleetsec-prod-sg-ir-quarantine"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+          + "Purpose"     = "IncidentResponseIsolation"
+        }
+      + tags_all               = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Name"        = "fleetsec-prod-sg-ir-quarantine"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+          + "Purpose"     = "IncidentResponseIsolation"
+        }
+      + vpc_id                 = (known after apply)
+    }
+
+  # module.security_baseline.aws_securityhub_account.main will be created
+  + resource "aws_securityhub_account" "main" {
+      + arn                       = (known after apply)
+      + auto_enable_controls      = true
+      + control_finding_generator = "SECURITY_CONTROL"
+      + enable_default_standards  = false
+      + id                        = (known after apply)
+    }
+
+  # module.security_baseline.aws_securityhub_standards_subscription.cis_v1_4 will be created
+  + resource "aws_securityhub_standards_subscription" "cis_v1_4" {
+      + id            = (known after apply)
+      + standards_arn = "arn:aws:securityhub:us-east-1::standards/cis-aws-foundations-benchmark/v/1.4.0"
+    }
+
+  # module.security_baseline.aws_securityhub_standards_subscription.fsbp will be created
+  + resource "aws_securityhub_standards_subscription" "fsbp" {
+      + id            = (known after apply)
+      + standards_arn = "arn:aws:securityhub:us-east-1::standards/aws-foundational-security-best-practices/v/1.0.0"
+    }
+
+  # module.security_baseline.aws_sns_topic.security_alerts will be created
+  + resource "aws_sns_topic" "security_alerts" {
+      + arn                         = (known after apply)
+      + beginning_archive_time      = (known after apply)
+      + content_based_deduplication = false
+      + fifo_throughput_scope       = (known after apply)
+      + fifo_topic                  = false
+      + id                          = (known after apply)
+      + kms_master_key_id           = (known after apply)
+      + name                        = "fleetsec-prod-security-alerts"
+      + name_prefix                 = (known after apply)
+      + owner                       = (known after apply)
+      + policy                      = (known after apply)
+      + signature_version           = (known after apply)
+      + tags                        = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+      + tags_all                    = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+      + tracing_config              = (known after apply)
+    }
+
+  # module.security_baseline.aws_sns_topic_policy.security_alerts will be created
+  + resource "aws_sns_topic_policy" "security_alerts" {
+      + arn    = (known after apply)
+      + id     = (known after apply)
+      + owner  = (known after apply)
+      + policy = (known after apply)
+    }
+
+  # module.security_baseline.aws_sns_topic_subscription.soc_email will be created
+  + resource "aws_sns_topic_subscription" "soc_email" {
+      + arn                             = (known after apply)
+      + confirmation_timeout_in_minutes = 1
+      + confirmation_was_authenticated  = (known after apply)
+      + endpoint                        = "soc-alerts@fleetsec.co"
+      + endpoint_auto_confirms          = false
+      + filter_policy_scope             = (known after apply)
+      + id                              = (known after apply)
+      + owner_id                        = (known after apply)
+      + pending_confirmation            = (known after apply)
+      + protocol                        = "email"
+      + raw_message_delivery            = false
+      + topic_arn                       = (known after apply)
+    }
+
+  # module.security_baseline.aws_subnet.app[0] will be created
+  + resource "aws_subnet" "app" {
+      + arn                                            = (known after apply)
+      + assign_ipv6_address_on_creation                = false
+      + availability_zone                              = "us-east-1a"
+      + availability_zone_id                           = (known after apply)
+      + cidr_block                                     = "10.0.11.0/24"
+      + enable_dns64                                   = false
+      + enable_resource_name_dns_a_record_on_launch    = false
+      + enable_resource_name_dns_aaaa_record_on_launch = false
+      + id                                             = (known after apply)
+      + ipv6_cidr_block_association_id                 = (known after apply)
+      + ipv6_native                                    = false
+      + map_public_ip_on_launch                        = false
+      + owner_id                                       = (known after apply)
+      + private_dns_hostname_type_on_launch            = (known after apply)
+      + tags                                           = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Name"        = "fleetsec-prod-app-us-east-1a"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+          + "Tier"        = "app"
+        }
+      + tags_all                                       = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Name"        = "fleetsec-prod-app-us-east-1a"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+          + "Tier"        = "app"
+        }
+      + vpc_id                                         = (known after apply)
+    }
+
+  # module.security_baseline.aws_subnet.app[1] will be created
+  + resource "aws_subnet" "app" {
+      + arn                                            = (known after apply)
+      + assign_ipv6_address_on_creation                = false
+      + availability_zone                              = "us-east-1b"
+      + availability_zone_id                           = (known after apply)
+      + cidr_block                                     = "10.0.12.0/24"
+      + enable_dns64                                   = false
+      + enable_resource_name_dns_a_record_on_launch    = false
+      + enable_resource_name_dns_aaaa_record_on_launch = false
+      + id                                             = (known after apply)
+      + ipv6_cidr_block_association_id                 = (known after apply)
+      + ipv6_native                                    = false
+      + map_public_ip_on_launch                        = false
+      + owner_id                                       = (known after apply)
+      + private_dns_hostname_type_on_launch            = (known after apply)
+      + tags                                           = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Name"        = "fleetsec-prod-app-us-east-1b"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+          + "Tier"        = "app"
+        }
+      + tags_all                                       = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Name"        = "fleetsec-prod-app-us-east-1b"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+          + "Tier"        = "app"
+        }
+      + vpc_id                                         = (known after apply)
+    }
+
+  # module.security_baseline.aws_subnet.data[0] will be created
+  + resource "aws_subnet" "data" {
+      + arn                                            = (known after apply)
+      + assign_ipv6_address_on_creation                = false
+      + availability_zone                              = "us-east-1a"
+      + availability_zone_id                           = (known after apply)
+      + cidr_block                                     = "10.0.21.0/24"
+      + enable_dns64                                   = false
+      + enable_resource_name_dns_a_record_on_launch    = false
+      + enable_resource_name_dns_aaaa_record_on_launch = false
+      + id                                             = (known after apply)
+      + ipv6_cidr_block_association_id                 = (known after apply)
+      + ipv6_native                                    = false
+      + map_public_ip_on_launch                        = false
+      + owner_id                                       = (known after apply)
+      + private_dns_hostname_type_on_launch            = (known after apply)
+      + tags                                           = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Name"        = "fleetsec-prod-data-us-east-1a"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+          + "Tier"        = "data"
+        }
+      + tags_all                                       = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Name"        = "fleetsec-prod-data-us-east-1a"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+          + "Tier"        = "data"
+        }
+      + vpc_id                                         = (known after apply)
+    }
+
+  # module.security_baseline.aws_subnet.data[1] will be created
+  + resource "aws_subnet" "data" {
+      + arn                                            = (known after apply)
+      + assign_ipv6_address_on_creation                = false
+      + availability_zone                              = "us-east-1b"
+      + availability_zone_id                           = (known after apply)
+      + cidr_block                                     = "10.0.22.0/24"
+      + enable_dns64                                   = false
+      + enable_resource_name_dns_a_record_on_launch    = false
+      + enable_resource_name_dns_aaaa_record_on_launch = false
+      + id                                             = (known after apply)
+      + ipv6_cidr_block_association_id                 = (known after apply)
+      + ipv6_native                                    = false
+      + map_public_ip_on_launch                        = false
+      + owner_id                                       = (known after apply)
+      + private_dns_hostname_type_on_launch            = (known after apply)
+      + tags                                           = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Name"        = "fleetsec-prod-data-us-east-1b"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+          + "Tier"        = "data"
+        }
+      + tags_all                                       = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Name"        = "fleetsec-prod-data-us-east-1b"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+          + "Tier"        = "data"
+        }
+      + vpc_id                                         = (known after apply)
+    }
+
+  # module.security_baseline.aws_subnet.public[0] will be created
+  + resource "aws_subnet" "public" {
+      + arn                                            = (known after apply)
+      + assign_ipv6_address_on_creation                = false
+      + availability_zone                              = "us-east-1a"
+      + availability_zone_id                           = (known after apply)
+      + cidr_block                                     = "10.0.1.0/24"
+      + enable_dns64                                   = false
+      + enable_resource_name_dns_a_record_on_launch    = false
+      + enable_resource_name_dns_aaaa_record_on_launch = false
+      + id                                             = (known after apply)
+      + ipv6_cidr_block_association_id                 = (known after apply)
+      + ipv6_native                                    = false
+      + map_public_ip_on_launch                        = false
+      + owner_id                                       = (known after apply)
+      + private_dns_hostname_type_on_launch            = (known after apply)
+      + tags                                           = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Name"        = "fleetsec-prod-public-us-east-1a"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+          + "Tier"        = "public"
+        }
+      + tags_all                                       = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Name"        = "fleetsec-prod-public-us-east-1a"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+          + "Tier"        = "public"
+        }
+      + vpc_id                                         = (known after apply)
+    }
+
+  # module.security_baseline.aws_subnet.public[1] will be created
+  + resource "aws_subnet" "public" {
+      + arn                                            = (known after apply)
+      + assign_ipv6_address_on_creation                = false
+      + availability_zone                              = "us-east-1b"
+      + availability_zone_id                           = (known after apply)
+      + cidr_block                                     = "10.0.2.0/24"
+      + enable_dns64                                   = false
+      + enable_resource_name_dns_a_record_on_launch    = false
+      + enable_resource_name_dns_aaaa_record_on_launch = false
+      + id                                             = (known after apply)
+      + ipv6_cidr_block_association_id                 = (known after apply)
+      + ipv6_native                                    = false
+      + map_public_ip_on_launch                        = false
+      + owner_id                                       = (known after apply)
+      + private_dns_hostname_type_on_launch            = (known after apply)
+      + tags                                           = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Name"        = "fleetsec-prod-public-us-east-1b"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+          + "Tier"        = "public"
+        }
+      + tags_all                                       = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Name"        = "fleetsec-prod-public-us-east-1b"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+          + "Tier"        = "public"
+        }
+      + vpc_id                                         = (known after apply)
+    }
+
+  # module.security_baseline.aws_vpc.main will be created
+  + resource "aws_vpc" "main" {
+      + arn                                  = (known after apply)
+      + cidr_block                           = "10.0.0.0/16"
+      + default_network_acl_id               = (known after apply)
+      + default_route_table_id               = (known after apply)
+      + default_security_group_id            = (known after apply)
+      + dhcp_options_id                      = (known after apply)
+      + enable_dns_hostnames                 = true
+      + enable_dns_support                   = true
+      + enable_network_address_usage_metrics = (known after apply)
+      + id                                   = (known after apply)
+      + instance_tenancy                     = "default"
+      + ipv6_association_id                  = (known after apply)
+      + ipv6_cidr_block                      = (known after apply)
+      + ipv6_cidr_block_network_border_group = (known after apply)
+      + main_route_table_id                  = (known after apply)
+      + owner_id                             = (known after apply)
+      + tags                                 = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Name"        = "fleetsec-prod-vpc"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+      + tags_all                             = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Name"        = "fleetsec-prod-vpc"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+    }
+
+  # module.security_baseline.aws_vpc_security_group_egress_rule.alb_to_app will be created
+  + resource "aws_vpc_security_group_egress_rule" "alb_to_app" {
+      + arn                          = (known after apply)
+      + description                  = "Forward traffic from ALB to ECS application security group"
+      + from_port                    = 8000
+      + id                           = (known after apply)
+      + ip_protocol                  = "tcp"
+      + referenced_security_group_id = (known after apply)
+      + security_group_id            = (known after apply)
+      + security_group_rule_id       = (known after apply)
+      + tags_all                     = {}
+      + to_port                      = 8000
+    }
+
+  # module.security_baseline.aws_vpc_security_group_egress_rule.app_to_https_apis will be created
+  + resource "aws_vpc_security_group_egress_rule" "app_to_https_apis" {
+      + arn                    = (known after apply)
+      + cidr_ipv4              = "0.0.0.0/0"
+      + description            = "Allow outbound HTTPS 443 to AWS APIs / VPC Endpoints via NAT"
+      + from_port              = 443
+      + id                     = (known after apply)
+      + ip_protocol            = "tcp"
+      + security_group_id      = (known after apply)
+      + security_group_rule_id = (known after apply)
+      + tags_all               = {}
+      + to_port                = 443
+    }
+
+  # module.security_baseline.aws_vpc_security_group_egress_rule.app_to_rds will be created
+  + resource "aws_vpc_security_group_egress_rule" "app_to_rds" {
+      + arn                          = (known after apply)
+      + description                  = "Allow PostgreSQL 5432 strictly to RDS data SG"
+      + from_port                    = 5432
+      + id                           = (known after apply)
+      + ip_protocol                  = "tcp"
+      + referenced_security_group_id = (known after apply)
+      + security_group_id            = (known after apply)
+      + security_group_rule_id       = (known after apply)
+      + tags_all                     = {}
+      + to_port                      = 5432
+    }
+
+  # module.security_baseline.aws_vpc_security_group_ingress_rule.alb_http_redirect will be created
+  + resource "aws_vpc_security_group_ingress_rule" "alb_http_redirect" {
+      + arn                    = (known after apply)
+      + cidr_ipv4              = "0.0.0.0/0"
+      + description            = "Allow HTTP 80 solely for ALB permanent redirect to HTTPS 443"
+      + from_port              = 80
+      + id                     = (known after apply)
+      + ip_protocol            = "tcp"
+      + security_group_id      = (known after apply)
+      + security_group_rule_id = (known after apply)
+      + tags_all               = {}
+      + to_port                = 80
+    }
+
+  # module.security_baseline.aws_vpc_security_group_ingress_rule.alb_https will be created
+  + resource "aws_vpc_security_group_ingress_rule" "alb_https" {
+      + arn                    = (known after apply)
+      + cidr_ipv4              = "0.0.0.0/0"
+      + description            = "Allow HTTPS 443 from internet to ALB"
+      + from_port              = 443
+      + id                     = (known after apply)
+      + ip_protocol            = "tcp"
+      + security_group_id      = (known after apply)
+      + security_group_rule_id = (known after apply)
+      + tags_all               = {}
+      + to_port                = 443
+    }
+
+  # module.security_baseline.aws_vpc_security_group_ingress_rule.app_from_alb will be created
+  + resource "aws_vpc_security_group_ingress_rule" "app_from_alb" {
+      + arn                          = (known after apply)
+      + description                  = "Accept application port 8000 strictly from ALB SG"
+      + from_port                    = 8000
+      + id                           = (known after apply)
+      + ip_protocol                  = "tcp"
+      + referenced_security_group_id = (known after apply)
+      + security_group_id            = (known after apply)
+      + security_group_rule_id       = (known after apply)
+      + tags_all                     = {}
+      + to_port                      = 8000
+    }
+
+  # module.security_baseline.aws_vpc_security_group_ingress_rule.data_from_app will be created
+  + resource "aws_vpc_security_group_ingress_rule" "data_from_app" {
+      + arn                          = (known after apply)
+      + description                  = "Allow PostgreSQL 5432 strictly from ECS application SG"
+      + from_port                    = 5432
+      + id                           = (known after apply)
+      + ip_protocol                  = "tcp"
+      + referenced_security_group_id = (known after apply)
+      + security_group_id            = (known after apply)
+      + security_group_rule_id       = (known after apply)
+      + tags_all                     = {}
+      + to_port                      = 5432
+    }
+
+  # module.security_baseline.aws_wafv2_ip_set.vpn_exceptions_cloudfront will be created
+  + resource "aws_wafv2_ip_set" "vpn_exceptions_cloudfront" {
+      + addresses          = [
+          + "198.51.100.10/32",
+        ]
+      + arn                = (known after apply)
+      + description        = "Approved corporate VPN egress IPs exempted from geo-restriction (CloudFront)"
+      + id                 = (known after apply)
+      + ip_address_version = "IPV4"
+      + lock_token         = (known after apply)
+      + name               = "fleetsec-prod-vpn-geo-exceptions-cf"
+      + name_prefix        = (known after apply)
+      + scope              = "CLOUDFRONT"
+      + tags               = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+      + tags_all           = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+    }
+
+  # module.security_baseline.aws_wafv2_ip_set.vpn_exceptions_regional will be created
+  + resource "aws_wafv2_ip_set" "vpn_exceptions_regional" {
+      + addresses          = [
+          + "198.51.100.10/32",
+        ]
+      + arn                = (known after apply)
+      + description        = "Approved corporate VPN egress IPs exempted from geo-restriction (ALB)"
+      + id                 = (known after apply)
+      + ip_address_version = "IPV4"
+      + lock_token         = (known after apply)
+      + name               = "fleetsec-prod-vpn-geo-exceptions-regional"
+      + name_prefix        = (known after apply)
+      + scope              = "REGIONAL"
+      + tags               = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+      + tags_all           = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+    }
+
+  # module.security_baseline.aws_wafv2_web_acl.alb will be created
+  + resource "aws_wafv2_web_acl" "alb" {
+      + application_integration_url = (known after apply)
+      + arn                         = (known after apply)
+      + capacity                    = (known after apply)
+      + description                 = "FleetSec WAFv2 Regional Web ACL protecting Production ALB"
+      + id                          = (known after apply)
+      + lock_token                  = (known after apply)
+      + name                        = "fleetsec-prod-waf-alb"
+      + name_prefix                 = (known after apply)
+      + scope                       = "REGIONAL"
+      + tags                        = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+      + tags_all                    = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+
+      + default_action {
+          + allow {
+            }
+        }
+
+      + rule {
+          + name     = "GeoRestrictionAllowCOPeUsWithVpnException"
+          + priority = 10
+
+          + action {
+              + block {
+                  + custom_response {
+                      + response_code            = 403
+                        # (1 unchanged attribute hidden)
+                    }
+                }
+            }
+
+          + statement {
+              + and_statement {
+                  + statement {
+                      + not_statement {
+                          + statement {
+                              + geo_match_statement {
+                                  + country_codes = [
+                                      + "CO",
+                                      + "PE",
+                                      + "US",
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                  + statement {
+                      + not_statement {
+                          + statement {
+                              + ip_set_reference_statement {
+                                  + arn = (known after apply)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+          + visibility_config {
+              + cloudwatch_metrics_enabled = true
+              + metric_name                = "fleetsec-prod-waf-alb-geo-block"
+              + sampled_requests_enabled   = true
+            }
+        }
+      + rule {
+          + name     = "AuthEndpointRateLimit1000Per5Min"
+          + priority = 20
+
+          + action {
+              + block {
+                  + custom_response {
+                      + response_code            = 429
+                        # (1 unchanged attribute hidden)
+                    }
+                }
+            }
+
+          + statement {
+              + rate_based_statement {
+                  + aggregate_key_type    = "IP"
+                  + evaluation_window_sec = 300
+                  + limit                 = 1000
+
+                  + scope_down_statement {
+                      + byte_match_statement {
+                          + positional_constraint = "STARTS_WITH"
+                          + search_string         = "/api/v1/auth/"
+
+                          + field_to_match {
+                              + uri_path {}
+                            }
+
+                          + text_transformation {
+                              + priority = 0
+                              + type     = "LOWERCASE"
+                            }
+                        }
+                    }
+                }
+            }
+
+          + visibility_config {
+              + cloudwatch_metrics_enabled = true
+              + metric_name                = "fleetsec-prod-waf-alb-auth-ratelimit"
+              + sampled_requests_enabled   = true
+            }
+        }
+      + rule {
+          + name     = "AWSManagedRulesCommonRuleSet"
+          + priority = 50
+
+          + override_action {
+              + none {}
+            }
+
+          + statement {
+              + managed_rule_group_statement {
+                  + name        = "AWSManagedRulesCommonRuleSet"
+                  + vendor_name = "AWS"
+                    # (1 unchanged attribute hidden)
+
+                  + rule_action_override {
+                      + name = "SizeRestrictions_BODY"
+
+                      + action_to_use {
+                          + count {
+                            }
+                        }
+                    }
+                  + rule_action_override {
+                      + name = "GenericRFI_BODY"
+
+                      + action_to_use {
+                          + count {
+                            }
+                        }
+                    }
+                }
+            }
+
+          + visibility_config {
+              + cloudwatch_metrics_enabled = true
+              + metric_name                = "fleetsec-prod-waf-alb-common"
+              + sampled_requests_enabled   = true
+            }
+        }
+      + rule {
+          + name     = "AWSManagedRulesKnownBadInputsRuleSet"
+          + priority = 40
+
+          + override_action {
+              + none {}
+            }
+
+          + statement {
+              + managed_rule_group_statement {
+                  + name        = "AWSManagedRulesKnownBadInputsRuleSet"
+                  + vendor_name = "AWS"
+                    # (1 unchanged attribute hidden)
+                }
+            }
+
+          + visibility_config {
+              + cloudwatch_metrics_enabled = true
+              + metric_name                = "fleetsec-prod-waf-alb-knownbad"
+              + sampled_requests_enabled   = true
+            }
+        }
+      + rule {
+          + name     = "AWSManagedRulesSQLiRuleSet"
+          + priority = 30
+
+          + override_action {
+              + none {}
+            }
+
+          + statement {
+              + managed_rule_group_statement {
+                  + name        = "AWSManagedRulesSQLiRuleSet"
+                  + vendor_name = "AWS"
+                    # (1 unchanged attribute hidden)
+                }
+            }
+
+          + visibility_config {
+              + cloudwatch_metrics_enabled = true
+              + metric_name                = "fleetsec-prod-waf-alb-sqli"
+              + sampled_requests_enabled   = true
+            }
+        }
+
+      + visibility_config {
+          + cloudwatch_metrics_enabled = true
+          + metric_name                = "fleetsec-prod-waf-alb"
+          + sampled_requests_enabled   = true
+        }
+    }
+
+  # module.security_baseline.aws_wafv2_web_acl.cloudfront will be created
+  + resource "aws_wafv2_web_acl" "cloudfront" {
+      + application_integration_url = (known after apply)
+      + arn                         = (known after apply)
+      + capacity                    = (known after apply)
+      + description                 = "FleetSec WAFv2 CloudFront Edge Web ACL"
+      + id                          = (known after apply)
+      + lock_token                  = (known after apply)
+      + name                        = "fleetsec-prod-waf-cloudfront"
+      + name_prefix                 = (known after apply)
+      + scope                       = "CLOUDFRONT"
+      + tags                        = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+      + tags_all                    = {
+          + "Compliance"  = "Ley1581-ISO27001-CISv1.4"
+          + "Environment" = "prod"
+          + "ManagedBy"   = "Terraform"
+          + "Owner"       = "Cybersecurity"
+          + "Project"     = "fleetsec"
+        }
+
+      + default_action {
+          + allow {
+            }
+        }
+
+      + rule {
+          + name     = "GeoRestrictionAllowCOPeUsWithVpnException"
+          + priority = 10
+
+          + action {
+              + block {
+                  + custom_response {
+                      + response_code            = 403
+                        # (1 unchanged attribute hidden)
+                    }
+                }
+            }
+
+          + statement {
+              + and_statement {
+                  + statement {
+                      + not_statement {
+                          + statement {
+                              + geo_match_statement {
+                                  + country_codes = [
+                                      + "CO",
+                                      + "PE",
+                                      + "US",
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                  + statement {
+                      + not_statement {
+                          + statement {
+                              + ip_set_reference_statement {
+                                  + arn = (known after apply)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+          + visibility_config {
+              + cloudwatch_metrics_enabled = true
+              + metric_name                = "fleetsec-prod-waf-cf-geo-block"
+              + sampled_requests_enabled   = true
+            }
+        }
+      + rule {
+          + name     = "AuthEndpointRateLimit1000Per5Min"
+          + priority = 20
+
+          + action {
+              + block {
+                  + custom_response {
+                      + response_code            = 429
+                        # (1 unchanged attribute hidden)
+                    }
+                }
+            }
+
+          + statement {
+              + rate_based_statement {
+                  + aggregate_key_type    = "IP"
+                  + evaluation_window_sec = 300
+                  + limit                 = 1000
+
+                  + scope_down_statement {
+                      + byte_match_statement {
+                          + positional_constraint = "STARTS_WITH"
+                          + search_string         = "/api/v1/auth/"
+
+                          + field_to_match {
+                              + uri_path {}
+                            }
+
+                          + text_transformation {
+                              + priority = 0
+                              + type     = "LOWERCASE"
+                            }
+                        }
+                    }
+                }
+            }
+
+          + visibility_config {
+              + cloudwatch_metrics_enabled = true
+              + metric_name                = "fleetsec-prod-waf-cf-auth-ratelimit"
+              + sampled_requests_enabled   = true
+            }
+        }
+      + rule {
+          + name     = "AWSManagedRulesCommonRuleSet"
+          + priority = 50
+
+          + override_action {
+              + none {}
+            }
+
+          + statement {
+              + managed_rule_group_statement {
+                  + name        = "AWSManagedRulesCommonRuleSet"
+                  + vendor_name = "AWS"
+                    # (1 unchanged attribute hidden)
+
+                  + rule_action_override {
+                      + name = "SizeRestrictions_BODY"
+
+                      + action_to_use {
+                          + count {
+                            }
+                        }
+                    }
+                  + rule_action_override {
+                      + name = "GenericRFI_BODY"
+
+                      + action_to_use {
+                          + count {
+                            }
+                        }
+                    }
+                }
+            }
+
+          + visibility_config {
+              + cloudwatch_metrics_enabled = true
+              + metric_name                = "fleetsec-prod-waf-cf-common"
+              + sampled_requests_enabled   = true
+            }
+        }
+      + rule {
+          + name     = "AWSManagedRulesKnownBadInputsRuleSet"
+          + priority = 40
+
+          + override_action {
+              + none {}
+            }
+
+          + statement {
+              + managed_rule_group_statement {
+                  + name        = "AWSManagedRulesKnownBadInputsRuleSet"
+                  + vendor_name = "AWS"
+                    # (1 unchanged attribute hidden)
+                }
+            }
+
+          + visibility_config {
+              + cloudwatch_metrics_enabled = true
+              + metric_name                = "fleetsec-prod-waf-cf-knownbad"
+              + sampled_requests_enabled   = true
+            }
+        }
+      + rule {
+          + name     = "AWSManagedRulesSQLiRuleSet"
+          + priority = 30
+
+          + override_action {
+              + none {}
+            }
+
+          + statement {
+              + managed_rule_group_statement {
+                  + name        = "AWSManagedRulesSQLiRuleSet"
+                  + vendor_name = "AWS"
+                    # (1 unchanged attribute hidden)
+                }
+            }
+
+          + visibility_config {
+              + cloudwatch_metrics_enabled = true
+              + metric_name                = "fleetsec-prod-waf-cf-sqli"
+              + sampled_requests_enabled   = true
+            }
+        }
+
+      + visibility_config {
+          + cloudwatch_metrics_enabled = true
+          + metric_name                = "fleetsec-prod-waf-cloudfront"
+          + sampled_requests_enabled   = true
+        }
+    }
+
+  # module.security_baseline.aws_wafv2_web_acl_association.alb will be created
+  + resource "aws_wafv2_web_acl_association" "alb" {
+      + id           = (known after apply)
+      + resource_arn = (known after apply)
+      + web_acl_arn  = (known after apply)
+    }
+
+  # module.security_baseline.aws_wafv2_web_acl_logging_configuration.alb will be created
+  + resource "aws_wafv2_web_acl_logging_configuration" "alb" {
+      + id                      = (known after apply)
+      + log_destination_configs = (known after apply)
+      + resource_arn            = (known after apply)
+    }
+
+  # module.security_baseline.aws_wafv2_web_acl_logging_configuration.cloudfront will be created
+  + resource "aws_wafv2_web_acl_logging_configuration" "cloudfront" {
+      + id                      = (known after apply)
+      + log_destination_configs = (known after apply)
+      + resource_arn            = (known after apply)
+    }
+
+Plan: 126 to add, 0 to change, 0 to destroy.
+
+Changes to Outputs:
+  + kms_key_arns                 = {
+      + ecs        = (known after apply)
+      + monitoring = (known after apply)
+      + rds        = (known after apply)
+      + s3         = (known after apply)
+    }
+  + quarantine_security_group_id = (known after apply)
+  + security_logs_bucket_name    = "fleetsec-prod-security-logs-111122223333"
+  + vpc_id                       = (known after apply)
+  + waf_alb_arn                  = (known after apply)
+  + waf_cloudfront_arn           = (known after apply)
+
+─────────────────────────────────────────────────────────────────────────────
+
+Note: You didn't use the -out option to save this plan, so Terraform can't
+guarantee to take exactly these actions if you run "terraform apply" now.
