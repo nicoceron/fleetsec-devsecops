@@ -5,6 +5,7 @@ from __future__ import annotations
 import io
 import logging
 
+import jwt
 import pytest
 
 from app.logging_sanitizer import PIISanitizingFilter, redact_text, redact_value
@@ -30,7 +31,7 @@ def test_pii_redacted_across_all_log_levels(level: int) -> None:
     sample_email = "conductor.prueba@fleetsec.co"
     sample_cc = "1020789456"
     sample_phone = "+57 311 555 0199"
-    sample_jwt = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIyIn0.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c"
+    sample_jwt = jwt.encode({"sub": "2", "role": "driver"}, "ephemeral-unit-test-only-key-32ch", algorithm="HS256")
 
     logger.log(
         level,
