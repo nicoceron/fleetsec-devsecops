@@ -1,0 +1,43 @@
+title: AWS IAM Administrator Policy Attached to User Outside Business Hours
+id: 6d3b1e8a-4c2f-4e11-9b5e-2f08a1c7d401
+status: stable
+description: >
+  Detects attachment of AWS AdministratorAccess (or equivalent wildcard admin policies)
+  to an IAM user via CloudTrail during off-hours (00:00–06:00 UTC). Directly mirrors the
+  privilege escalation phase (T+00:22) observed on service account svc-monitoring.
+references:
+  - https://attack.mitre.org/techniques/T1098/003/
+  - https://docs.aws.amazon.com/IAM/latest/APIReference/API_AttachUserPolicy.html
+author: Nicolas Ceron (FleetSec Cybersecurity)
+date: 2026-12-02
+tags:
+  - attack.privilege_escalation
+  - attack.persistence
+  - attack.t1098.003
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection_event:
+    eventSource: iam.amazonaws.com
+    eventName:
+      - AttachUserPolicy
+      - PutUserPolicy
+  selection_admin_policy:
+    requestParameters.policyArn|endswith:
+      - ':policy/AdministratorAccess'
+      - ':policy/IAMFullAccess'
+      - ':policy/PowerUserAccess'
+  keywords_inline_admin:
+    - '"Effect":"Allow"'
+    - '"Action":"*"'
+    - '"Resource":"*"'
+  selection_offhours_utc:
+    eventTime|re: '^\d{4}-\d{2}-\d{2}T0[0-5]:\d{2}:\d{2}Z$'
+  filter_expected_error:
+    errorCode|exists: true
+  condition: selection_event and (selection_admin_policy or all of keywords_inline_admin) and selection_offhours_utc and not filter_expected_error
+falsepositives:
+  - Approved emergency break-glass maintenance performed during 00:00-06:00 UTC (must correlate with Jira/GitHub CRITICAL change ticket)
+  - Automated IAM bootstrap Terraform pipelines executed in night maintenance windows
+level: high

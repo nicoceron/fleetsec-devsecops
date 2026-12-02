@@ -1,0 +1,47 @@
+title: Application HTTP Query Parameter SQL Injection Pattern Detected
+id: 3a7e91d4-2b58-49f0-8e3a-5d2f19c8e303
+status: stable
+description: >
+  Detects common SQL Injection payloads (boolean tautologies, UNION SELECT extraction,
+  time-based blind functions, and stacked DDL/DML queries) inside HTTP query parameters
+  in FleetSec application or reverse-proxy access logs.
+references:
+  - https://owasp.org/Top10/A03_2021-Injection/
+  - https://attack.mitre.org/techniques/T1190/
+  - https://cwe.mitre.org/data/definitions/89.html
+author: Nicolas Ceron (FleetSec Cybersecurity)
+date: 2026-12-02
+tags:
+  - attack.initial_access
+  - attack.t1190
+  - cwe.89
+logsource:
+  category: webserver
+  product: fleetsec-api
+detection:
+  keywords_sqli_raw:
+    - 'UNION SELECT'
+    - 'UNION ALL SELECT'
+    - "' OR '1'='1"
+    - "' OR 1=1"
+    - '1=1--'
+    - 'SLEEP('
+    - 'PG_SLEEP('
+    - 'WAITFOR DELAY'
+    - 'BENCHMARK('
+    - 'INFORMATION_SCHEMA'
+    - 'SQLITE_MASTER'
+    - '; DROP TABLE'
+  keywords_sqli_urlencoded:
+    - '%27%20OR%20'
+    - '%27%20UNION%20'
+    - '%3B%20DROP%20'
+    - '%27--'
+  selection_query_context:
+    cs-uri-query|contains:
+      - '='
+  condition: selection_query_context and (keywords_sqli_raw or keywords_sqli_urlencoded)
+falsepositives:
+  - Authorized DAST/VAPT scans (e.g., OWASP ZAP staging jobs) — tag scanner IP or User-Agent in SIEM correlation
+  - Rare free-text search endpoints accepting SQL tutorial snippets (not applicable to vehicle plate/ID parameters)
+level: high

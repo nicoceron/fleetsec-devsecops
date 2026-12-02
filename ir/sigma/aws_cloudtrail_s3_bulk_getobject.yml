@@ -1,0 +1,34 @@
+title: AWS S3 Bulk GetObject Data Exfiltration (>100 Calls in 5 Minutes)
+id: c81a54f2-6d90-4c11-b7a2-9e04d3c5f404
+status: stable
+description: >
+  Bonus Rule 4 — Detects rapid bulk S3 object retrieval (>100 s3:GetObject calls within 5 minutes
+  by the same IAM principal targeting the same S3 bucket). Directly detects the T+00:35 exfiltration
+  pattern (387 s3:GetObject calls in 8 minutes by svc-monitoring on fleetpay-prod-drivers).
+references:
+  - https://attack.mitre.org/techniques/T1530/
+  - https://docs.aws.amazon.com/AmazonS3/latest/API/API_GetObject.html
+author: Nicolas Ceron (FleetSec Cybersecurity)
+date: 2026-12-02
+tags:
+  - attack.collection
+  - attack.exfiltration
+  - attack.t1530
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection_s3_read:
+    eventSource: s3.amazonaws.com
+    eventName: GetObject
+  keywords_sensitive_buckets:
+    - 'fleetpay-prod-drivers'
+    - 'telemetry-data'
+  filter_denied:
+    errorCode|exists: true
+  condition: selection_s3_read and keywords_sensitive_buckets and not filter_denied | count() by userIdentity.arn, requestParameters.bucketName > 100
+  timeframe: 5m
+falsepositives:
+  - Authorized Spark/Glue/Athena batch analytics jobs reading from dedicated ETL IAM roles (exclude approved ETL role ARNs in SIEM tuning)
+  - Scheduled disaster-recovery cross-region replication jobs
+level: high

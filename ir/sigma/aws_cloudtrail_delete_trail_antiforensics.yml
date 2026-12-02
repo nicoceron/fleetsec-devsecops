@@ -1,0 +1,33 @@
+title: AWS CloudTrail Trail Deletion or Logging Tampering Attempt (Anti-Forensics)
+id: 9f4c2a19-7e30-4f88-a14d-8c3e7b1102a2
+status: stable
+description: >
+  Detects any attempt (successful or denied by SCP/IAM) to delete a CloudTrail trail,
+  stop logging, or disable log file validation. Directly catches anti-forensics activity
+  observed at T+01:45 (cloudtrail:DeleteTrail blocked by SCP).
+references:
+  - https://attack.mitre.org/techniques/T1562/008/
+  - https://docs.aws.amazon.com/awscloudtrail/latest/APIReference/API_DeleteTrail.html
+author: Nicolas Ceron (FleetSec Cybersecurity)
+date: 2026-12-02
+tags:
+  - attack.defense_evasion
+  - attack.t1562.008
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection_source:
+    eventSource: cloudtrail.amazonaws.com
+  keywords_antiforensics:
+    - DeleteTrail
+    - StopLogging
+    - DeleteEventDataStore
+    - PutEventSelectors
+  selection_disable_validation:
+    eventName: UpdateTrail
+    requestParameters.enableLogFileValidation: false
+  condition: selection_source and (keywords_antiforensics or selection_disable_validation)
+falsepositives:
+  - Planned decommissioning of a deprecated CloudTrail trail by Security Engineering under an approved Change Request (never ad-hoc in production)
+level: critical
