@@ -28,14 +28,19 @@ def _is_forbidden_ip(ip_str: str) -> bool:
     )
 
 
-def validate_outbound_url(raw_url: str, allowed_hosts: tuple[str, ...]) -> str:
+def validate_outbound_url(
+    raw_url: str,
+    allowed_hosts: tuple[str, ...],
+    resolver=None,
+) -> str:
     """Remediation for V-03 (CWE-918 - SSRF).
 
-    Enforces:
+    Enforces fail-closed validation:
     1. HTTPS-only scheme (rejects file://, gopher://, http://).
     2. Strict hostname allowlist.
-    3. Direct IP literal rejection if private/link-local/loopback (blocks 169.254.169.254, 127.0.0.1, 10.0.0.0/8).
-    4. DNS resolution check rejecting any resolved private/internal/link-local IP (prevents DNS rebinding/internal hostnames).
+    3. Direct IP literal rejection (blocks 169.254.169.254, 127.0.0.1, 10.0.0.0/8).
+    4. DNS resolution check failing closed on lookup errors and rejecting any resolved
+       private/internal/link-local IP (prevents DNS rebinding & internal host access).
     """
     parsed = urlparse(raw_url.strip())
     if parsed.scheme != "https":
@@ -50,7 +55,7 @@ def validate_outbound_url(raw_url: str, allowed_hosts: tuple[str, ...]) -> str:
             detail="Invalid webhook URL hostname",
         )
 
-    # Check if raw IP literal was passed
+    # Reject raw IP literals
     try:
         ipaddress.ip_address(hostname)
         raise HTTPException(
@@ -66,12 +71,21 @@ def validate_outbound_url(raw_url: str, allowed_hosts: tuple[str, ...]) -> str:
             detail="Webhook host is not in the approved allowlist",
         )
 
-    # Resolve hostname and verify no private/link-local/loopback IP is returned
+    # Resolve hostname and fail closed if DNS fails or returns a restricted IP
+    resolve_fn = resolver or socket.getaddrinfo
     try:
-        addr_info = socket.getaddrinfo(hostname, parsed.port or 443, type=socket.SOCK_STREAM)
-    except socket.gaierror:
-        # Allowlisted host that may not resolve in isolated CI/test environments
-        return raw_url.strip()
+        addr_info = resolve_fn(hostname, parsed.port or 443, type=socket.SOCK_STREAM)
+    except (socket.gaierror, OSError) as exc:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Unable to verify outbound webhook hostname via DNS (fail-closed SSRF policy)",
+        ) from exc
+
+    if not addr_info:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Webhook hostname resolved to no routable IP addresses",
+        )
 
     for _, _, _, _, sockaddr in addr_info:
         resolved_ip = sockaddr[0]

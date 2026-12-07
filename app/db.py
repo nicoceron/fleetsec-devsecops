@@ -80,15 +80,25 @@ class FleetDatabase:
             )
 
     def _seed_demo_data(self) -> None:
+        # V-10 remediation: zero hardcoded bootstrap passwords in code.
+        # Demo seeding runs ONLY when explicitly opted in via FLEETSEC_SEED_DEMO_USERS=true
+        # and all bootstrap passwords are supplied via environment variables / Secrets Manager.
+        if os.environ.get("FLEETSEC_SEED_DEMO_USERS", "").strip().lower() != "true":
+            return
+
         with self._connect() as conn:
             existing = conn.execute("SELECT COUNT(*) FROM users").fetchone()[0]
             if existing > 0:
                 return
 
-            # Seed credentials come from environment or deterministic local test bootstrap
-            admin_pw = os.environ.get("FLEETSEC_BOOTSTRAP_ADMIN_PW", "Admin!Fleet2026#Safe")
-            driver1_pw = os.environ.get("FLEETSEC_BOOTSTRAP_DRIVER1_PW", "Driver1!Fleet2026#")
-            driver2_pw = os.environ.get("FLEETSEC_BOOTSTRAP_DRIVER2_PW", "Driver2!Fleet2026#")
+            admin_pw = os.environ.get("FLEETSEC_BOOTSTRAP_ADMIN_PW", "").strip()
+            driver1_pw = os.environ.get("FLEETSEC_BOOTSTRAP_DRIVER1_PW", "").strip()
+            driver2_pw = os.environ.get("FLEETSEC_BOOTSTRAP_DRIVER2_PW", "").strip()
+            if not (admin_pw and driver1_pw and driver2_pw):
+                raise RuntimeError(
+                    "FLEETSEC_SEED_DEMO_USERS=true requires FLEETSEC_BOOTSTRAP_ADMIN_PW, "
+                    "FLEETSEC_BOOTSTRAP_DRIVER1_PW, and FLEETSEC_BOOTSTRAP_DRIVER2_PW in environment."
+                )
 
             users = [
                 ("admin", "admin@fleetsec.co", "Camila Restrepo", "1015432100", "+57 310 555 0100", "admin", hash_password(admin_pw)),

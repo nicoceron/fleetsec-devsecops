@@ -13,15 +13,19 @@ services:
       - "127.0.0.1:8000:8000"
     environment:
       FLEETSEC_ENV: staging
-      FLEETSEC_JWT_SECRET: ${FLEETSEC_JWT_SECRET:-demo-staging-secret-key-min-32-chars-fleetsec-2026}
+      FLEETSEC_JWT_SECRET: ${FLEETSEC_JWT_SECRET:?Set FLEETSEC_JWT_SECRET in .env or environment (min 32 chars)}
       FLEETSEC_JWT_ISSUER: fleetsec-api
       FLEETSEC_JWT_AUDIENCE: fleetsec-clients
       FLEETSEC_DB_PATH: /srv/fleetsec/data/fleetsec.db
       FLEETSEC_EXPORTS_DIR: /srv/fleetsec/exports
       FLEETSEC_ALLOWED_ORIGINS: https://app.fleetsec.co,http://localhost:3000
-      FLEETSEC_ALLOWED_WEBHOOK_HOSTS: hooks.fleetsec.co,api.mapbox.com
+      FLEETSEC_ALLOWED_WEBHOOK_HOSTS: api.mapbox.com,hooks.fleetsec.co
       FLEETSEC_RATE_LIMIT_MAX_ATTEMPTS: "5"
       FLEETSEC_RATE_LIMIT_WINDOW_SECONDS: "60"
+      FLEETSEC_SEED_DEMO_USERS: ${FLEETSEC_SEED_DEMO_USERS:-false}
+      FLEETSEC_BOOTSTRAP_ADMIN_PW: ${FLEETSEC_BOOTSTRAP_ADMIN_PW:-}
+      FLEETSEC_BOOTSTRAP_DRIVER1_PW: ${FLEETSEC_BOOTSTRAP_DRIVER1_PW:-}
+      FLEETSEC_BOOTSTRAP_DRIVER2_PW: ${FLEETSEC_BOOTSTRAP_DRIVER2_PW:-}
     security_opt:
       - no-new-privileges:true
     networks:

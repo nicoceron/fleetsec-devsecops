@@ -312,7 +312,11 @@ jobs:
       - name: Install runtime dependencies and start ephemeral staging API
         env:
           FLEETSEC_ENV: staging
-          FLEETSEC_JWT_SECRET: ephemeral-ci-dast-staging-signing-key-min-32-chars
+          FLEETSEC_JWT_SECRET: ${{ format('{0}-{1}-ephemeral-dast-key-32ch', github.run_id, github.sha) }}
+          FLEETSEC_SEED_DEMO_USERS: "true"
+          FLEETSEC_BOOTSTRAP_ADMIN_PW: ${{ format('Admin!{0}#Dast', github.run_id) }}
+          FLEETSEC_BOOTSTRAP_DRIVER1_PW: ${{ format('Driver1!{0}#Dast', github.run_id) }}
+          FLEETSEC_BOOTSTRAP_DRIVER2_PW: ${{ format('Driver2!{0}#Dast', github.run_id) }}
           FLEETSEC_RATE_LIMIT_MAX_ATTEMPTS: "5000"
           FLEETSEC_RATE_LIMIT_WINDOW_SECONDS: "60"
         run: |
@@ -329,10 +333,12 @@ jobs:
 
       - name: Obtain Bearer JWT token from staging auth endpoint
         id: auth
+        env:
+          DAST_ADMIN_PW: ${{ format('Admin!{0}#Dast', github.run_id) }}
         run: |
           TOKEN="$(curl -sf -X POST http://127.0.0.1:8000/api/v1/auth/login \
             -H 'Content-Type: application/json' \
-            -d '{"username":"admin","password":"Admin!Fleet2026#Safe"}' \
+            -d "{\"username\":\"admin\",\"password\":\"${DAST_ADMIN_PW}\"}" \
             | python3 -c 'import sys,json; print(json.load(sys.stdin)["access_token"])')"
           echo "::add-mask::$TOKEN"
           echo "jwt=$TOKEN" >> "$GITHUB_OUTPUT"
