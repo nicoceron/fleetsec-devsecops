@@ -1,4 +1,19 @@
 {
+  "verification": {
+    "local_commit": "9697366",
+    "tests_passed": 18,
+    "tests_total": 18,
+    "dast": {
+      "run_url": "https://github.com/nicoceron/fleetsec-devsecops/actions/runs/46960990774",
+      "commit": "7232efb",
+      "date": "2 de diciembre de 2026",
+      "coverage_pct": 100.0,
+      "covered_endpoints": 9,
+      "total_endpoints": 9,
+      "high_or_critical_alerts": 0,
+      "medium_alerts": 0
+    }
+  },
   "findings": [
     {
       "id": "V-01",
@@ -9,10 +24,11 @@
       "cwe": "CWE-89",
       "owasp": "A03:2021 Inyección",
       "status": "Control verificado",
-      "verification": "FleetSec exige autenticación para la búsqueda por placa. La regresión autenticada verifica el rechazo de sintaxis inválida y el funcionamiento de una consulta legítima.",
-      "evidence": "HTTP local · GET /api/v1/vehicles/search sin Bearer → 401\npytest · test_v01_sqli_rejected_and_legitimate_search_ok → PASSED\nEntrada inválida → 422 · Consulta válida → 200, un vehículo",
+      "verification": "FleetSec exige autenticación y limita la búsqueda por placa a los vehículos del conductor. La regresión verifica además el rechazo de sintaxis inválida.",
+      "evidence": "FleetSec :8000 · GET /api/v1/vehicles/search → 401 sin Bearer / 200 con Bearer, un vehículo\npytest · test_v01_sqli_rejected_and_legitimate_search_ok → PASSED\nEntrada inválida → 422 · Consulta válida → 200",
       "impact": "Una inyección con acceso a telemetría podría permitir consultar ubicaciones vinculadas a conductores, alterar registros o interrumpir el servicio, según los permisos de la base de datos.",
-      "remediation": "La ruta valida la placa y limita los resultados del conductor a sus vehículos. app/db.py vincula la placa y el identificador mediante parámetros SQL."
+      "remediation": "La ruta valida la placa y limita los resultados del conductor a sus vehículos. app/db.py vincula la placa y el identificador mediante parámetros SQL.",
+      "baseline": "Juice Shop :3000 · Búsqueda pública del catálogo → 200 y 3 resultados para una consulta ordinaria."
     },
     {
       "id": "V-02",
@@ -23,10 +39,11 @@
       "cwe": "CWE-345",
       "owasp": "A07:2021 Fallos de identificación y autenticación",
       "status": "Control verificado",
-      "verification": "El perfil protegido devolvió 401 sin token. La regresión en memoria comprueba que un token sin firma se rechaza y que un token firmado da acceso a su titular.",
-      "evidence": "HTTP local · GET /api/v1/drivers/1 sin Bearer → 401\npytest · test_v02_jwt_alg_none_rejected_and_valid_jwt_ok → PASSED\nJWT sin firma → 401 · JWT válido del titular → 200",
+      "verification": "FleetSec exigió Bearer para el perfil protegido y emitió un token al autenticar al conductor de demostración. La regresión comprueba el rechazo de un token sin firma.",
+      "evidence": "FleetSec :8000 · Inicio válido → 200 · Perfil sin Bearer → 401\npytest · test_v02_jwt_alg_none_rejected_and_valid_jwt_ok → PASSED\nJWT sin firma → 401 · JWT válido del titular → 200",
       "impact": "Aceptar tokens sin firma permitiría suplantar identidades y exponer o alterar datos según los privilegios del usuario afectado.",
-      "remediation": "app/auth.py fija HS256 y verifica firma, expiración, emisor y audiencia. app/routes.py carga al usuario a partir del sujeto validado y toma su rol de la base de datos."
+      "remediation": "app/auth.py fija HS256 y verifica firma, expiración, emisor y audiencia. app/routes.py carga al usuario a partir del sujeto validado y toma su rol de la base de datos.",
+      "baseline": "Juice Shop :3000 · POST /rest/user/login con cuenta sintética inexistente → 401."
     },
     {
       "id": "V-03",
@@ -36,11 +53,11 @@
       "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H",
       "cwe": "CWE-918",
       "owasp": "A10:2021 Falsificación de solicitudes del lado del servidor",
-      "status": "Control parcial",
-      "verification": "La vista previa exige Bearer, valida el destino y devuelve el resultado sin realizar una solicitud HTTP saliente. La revisión encontró que acepta un host autorizado cuando falla su resolución DNS.",
-      "evidence": "HTTP local · POST /api/v1/integrations/webhook-preview sin Bearer → 401\npytest · test_v03_ssrf_internal_blocked_and_allowlisted_host_ok → PASSED\nDestinos rechazados → 400/403 · Destino autorizado de la prueba → 200",
+      "status": "Control verificado",
+      "verification": "En 9697366, la vista previa pasó a rechazar errores de resolución DNS. En Docker, un destino autorizado con DNS público obtuvo 200 y otro destino de la misma lista con error DNS obtuvo 403. La vista previa solo valida el destino.",
+      "evidence": "FleetSec :8000 · POST /api/v1/integrations/webhook-preview\n401 sin Bearer · 403 con error DNS · 200 con resolución pública\npytest · test_v03_ssrf_internal_blocked_and_allowlisted_host_ok → PASSED\nDNS fallido simulado → 403 · Respuesta DNS con IP restringida → 403",
       "impact": "Una futura integración que envíe solicitudes podría alcanzar servicios internos y afectar su confidencialidad, integridad o disponibilidad si confía únicamente en la vista previa.",
-      "remediation": "app/security_utils.py exige HTTPS, hosts autorizados y direcciones resueltas permitidas. Antes de incorporar el envío, cerrar ante errores DNS y aplicar la política al conectar y al seguir redirecciones."
+      "remediation": "app/security_utils.py exige HTTPS y un host autorizado. Rechaza IP literales, respuestas DNS vacías, errores de resolución e IP resueltas privadas, de loopback o de enlace local."
     },
     {
       "id": "V-04",
@@ -51,8 +68,8 @@
       "cwe": "CWE-611",
       "owasp": "A05:2021 Configuración de seguridad incorrecta",
       "status": "Control verificado",
-      "verification": "La ingesta rechazó una solicitud sin Bearer. En la suite, el analizador rechazó XML con declaraciones prohibidas y aceptó telemetría válida.",
-      "evidence": "HTTP local · POST /api/v1/telemetry/xml sin Bearer → 401\npytest · test_v04_xxe_rejected_and_valid_xml_ok → PASSED\nDeclaraciones prohibidas → 400 · XML de telemetría válido → 200",
+      "verification": "En Docker, la ingesta rechazó el acceso sin Bearer y aceptó XML de telemetría válido con una sesión de conductor. La regresión prueba el rechazo de declaraciones prohibidas.",
+      "evidence": "FleetSec :8000 · POST /api/v1/telemetry/xml → 401 sin Bearer / 200 con XML válido\npytest · test_v04_xxe_rejected_and_valid_xml_ok → PASSED\nDeclaraciones prohibidas → 400 · XML válido → 200",
       "impact": "Un analizador que resolviera entidades externas podría divulgar archivos o datos internos del servicio, incluidos secretos y datos personales.",
       "remediation": "app/security_utils.py usa defusedxml con DTD, entidades y referencias externas prohibidas. El analizador impone un límite de 64 KiB y exige el elemento de placa."
     },
@@ -79,10 +96,11 @@
       "cwe": "CWE-22",
       "owasp": "A01:2021 Control de acceso defectuoso",
       "status": "Control verificado",
-      "verification": "La descarga requiere Bearer. La regresión comprobó que se rechazan nombres de archivo inválidos y que un usuario autenticado puede obtener el archivo de ejemplo.",
-      "evidence": "HTTP local · GET /api/v1/reports/download sin Bearer → 401\npytest · test_v06_path_traversal_rejected_and_valid_export_ok → PASSED\nNombres rechazados → 400/403 · Archivo de ejemplo → 200",
+      "verification": "En Docker, la descarga exigió Bearer y entregó el informe de ejemplo al conductor autenticado. La regresión comprobó el rechazo de nombres inválidos.",
+      "evidence": "FleetSec :8000 · GET /api/v1/reports/download → 401 sin Bearer / 200 con Bearer\npytest · test_v06_path_traversal_rejected_and_valid_export_ok → PASSED\nNombres rechazados → 400/403 · Archivo de ejemplo → 200",
       "impact": "Leer fuera del directorio de exportaciones podría exponer configuración, datos personales u otros archivos accesibles al proceso.",
-      "remediation": "La utilidad valida el nombre base y la extensión, resuelve la ruta canónica, comprueba que pertenezca al directorio de exportaciones y exige un archivo existente."
+      "remediation": "La utilidad valida el nombre base y la extensión, resuelve la ruta canónica, comprueba que pertenezca al directorio de exportaciones y exige un archivo existente.",
+      "baseline": "Juice Shop :3000 · HEAD /ftp sin sesión → 200 (HTML)."
     },
     {
       "id": "V-07",
@@ -93,10 +111,11 @@
       "cwe": "CWE-307",
       "owasp": "A07:2021 Fallos de identificación y autenticación",
       "status": "Control verificado en un proceso",
-      "verification": "El inicio de sesión local rechazó a un usuario sintético inexistente con 401. La prueba en memoria obtuvo 200 en un inicio válido y 429 al superar el límite configurado.",
-      "evidence": "HTTP local · POST /api/v1/auth/login, usuario sintético → 401\npytest · test_v07_login_rate_limiting_blocks_burst_and_normal_login_ok\nResultado PASSED · Inicio válido → 200 · Exceso de intentos → 429",
+      "verification": "En Docker, el inicio fallido con una cuenta sintética devolvió 401 y el acceso válido devolvió 200. La regresión en memoria verifica el 429 al superar el umbral en un proceso.",
+      "evidence": "FleetSec :8000 · POST /api/v1/auth/login → 401 fallo / 200 válido\npytest · test_v07_login_rate_limiting_blocks_burst_and_normal_login_ok\nResultado PASSED · Exceso de intentos → 429",
       "impact": "Sin límites sería más fácil tomar cuentas mediante intentos reiterados y consultar los datos de sus titulares. El tráfico repetido también consume capacidad.",
-      "remediation": "FleetSec aplica una ventana deslizante por IP y por nombre de usuario y devuelve Retry-After. Compose configura cinco intentos en 60 segundos. Los contadores se mantienen en memoria por proceso."
+      "remediation": "FleetSec aplica una ventana deslizante por IP y por nombre de usuario y devuelve Retry-After. Compose configura cinco intentos en 60 segundos. Los contadores se mantienen en memoria por proceso.",
+      "baseline": "Juice Shop :3000 · Un único inicio de sesión con cuenta inexistente devolvió 401."
     },
     {
       "id": "V-08",
@@ -121,8 +140,8 @@
       "cwe": "CWE-639",
       "owasp": "A01:2021 Control de acceso defectuoso",
       "status": "Control verificado",
-      "verification": "El perfil exigió autenticación. La regresión con cuenta de conductor verificó que se deniega el acceso a otro perfil y se concede al titular.",
-      "evidence": "HTTP local · GET /api/v1/drivers/1 sin Bearer → 401\npytest · test_v09_idor_blocked_and_owner_access_ok → PASSED\nPerfil de tercero → 403 · Perfil propio → 200",
+      "verification": "En Docker, el perfil exigió autenticación. La cuenta de demostración de conductor pudo leer su perfil y recibió 403 para otro perfil. La regresión confirmó ambos casos.",
+      "evidence": "FleetSec :8000 · GET /api/v1/drivers/{driver_id} → 401 sin Bearer\nPerfil ajeno con Bearer → 403 · Perfil propio → 200\npytest · test_v09_idor_blocked_and_owner_access_ok → PASSED",
       "impact": "Un conductor podría consultar nombres, cuentas y correos de otros titulares, lo que comprometería la confidencialidad y la circulación restringida de los datos.",
       "remediation": "La ruta compara el identificador solicitado con el usuario autenticado antes de consultar el perfil y permite acceso ampliado al rol administrador."
     },
@@ -134,11 +153,11 @@
       "cvss_vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:C/C:H/I:H/A:H",
       "cwe": "CWE-798",
       "owasp": "A07:2021 Fallos de identificación y autenticación",
-      "status": "Abierto",
-      "verification": "La revisión de app/db.py confirmó valores de arranque fijos para cuentas de demostración, incluida una administrativa. docker-compose.yml contiene un valor fijo para la firma JWT del entorno local. La suite cubre el cargador de configuración, con alcance limitado a ese componente.",
-      "evidence": "Revisión de código · app/db.py, FleetDatabase._seed_demo_data\nRevisión de configuración · docker-compose.yml, FLEETSEC_JWT_SECRET\npytest · test_v10_missing_or_placeholder_secret_rejected_and_env_secret_ok\nResultado PASSED · Credenciales omitidas en el informe",
+      "status": "Control verificado",
+      "verification": "9697366 retiró las contraseñas de arranque y la clave JWT de respaldo. Compose rechazó la configuración sin una clave inyectada. Con secretos del entorno local, el conductor de demostración se autenticó en Docker.",
+      "evidence": "Compose sin clave JWT inyectada → error de configuración (salida 1)\nFleetSec :8000 · POST /api/v1/auth/login con cuenta demo → 200\npytest · test_v10_missing_or_placeholder_secret_rejected_and_env_secret_ok\nResultado PASSED · JWT ausente o marcador → ConfigurationError\nSiembra en BD vacía sin contraseña de arranque → RuntimeError",
       "impact": "Reutilizar esos valores fuera de la demo podría facilitar acceso a cuentas, suplantación o cambios de privilegios. El alcance efectivo depende del despliegue y de los permisos asignados.",
-      "remediation": "app/config.py exige una clave JWT externa y rechaza ausencia, marcadores y longitud insuficiente. Para cerrar el hallazgo, retirar los valores fijos, habilitar la siembra solo en modo demo y rotar cualquier valor reutilizado."
+      "remediation": "Compose exige la clave JWT. app/db.py solo siembra cuentas de demostración si FLEETSEC_SEED_DEMO_USERS=true y la base está vacía. Para sembrar exige las tres contraseñas por entorno. La plantilla .env.example usa marcadores y la prueba DAST inyecta sus valores de arranque."
     },
     {
       "id": "V-11",
@@ -149,8 +168,8 @@
       "cwe": "CWE-285",
       "owasp": "A01:2021 Control de acceso defectuoso",
       "status": "Control verificado",
-      "verification": "La bitácora administrativa rechazó la solicitud sin Bearer. La regresión comprobó el rechazo para el rol conductor y el acceso para el administrador.",
-      "evidence": "HTTP local · GET /api/v1/admin/audit-logs sin Bearer → 401\npytest · test_v11_bonus_bfla_blocked_for_driver_and_allowed_for_admin\nResultado PASSED · Conductor → 403 · Administrador → 200",
+      "verification": "En Docker, la bitácora rechazó la solicitud sin Bearer y la sesión de conductor. La regresión confirmó el rechazo para ese rol y el acceso de administrador.",
+      "evidence": "FleetSec :8000 · GET /api/v1/admin/audit-logs → 401 sin Bearer / 403 conductor\npytest · test_v11_bonus_bfla_blocked_for_driver_and_allowed_for_admin\nResultado PASSED · Conductor → 403 · Administrador → 200",
       "impact": "Dar acceso a funciones administrativas a usuarios ordinarios podría revelar bitácoras y afectar la integridad del registro de auditoría.",
       "remediation": "La ruta declara la dependencia require_admin, que aplica el rol de la base de datos después de autenticar la solicitud y antes de abrir la bitácora."
     },
@@ -163,28 +182,189 @@
       "cwe": "CWE-942 / CWE-693",
       "owasp": "A05:2021 Configuración de seguridad incorrecta",
       "status": "Control verificado",
-      "verification": "Se consultó /api/v1/health con dos orígenes y se revisaron las cabeceras. El origen autorizado recibió permiso CORS. El origen ajeno quedó sin permiso y su preflight devolvió 400.",
-      "evidence": "HTTP local · OPTIONS /api/v1/health → 200 (permitido) / 400 (ajeno)\nGET → 200 en ambos casos · ACAO presente solo para el permitido\nCabeceras observadas · CSP, HSTS, X-Frame-Options, X-Content-Type-Options\npytest · test_v12_bonus_cors_and_security_headers_enforced → PASSED",
+      "verification": "Para el mismo origen ajeno, FleetSec omitió el permiso CORS y devolvió 400 al preflight. El origen autorizado recibió permiso explícito y un preflight 200.",
+      "evidence": "FleetSec :8000 · OPTIONS /api/v1/health → 200 (permitido) / 400 (ajeno)\nGET → 200 en ambos casos · ACAO presente solo para el permitido\nCabeceras observadas · CSP, HSTS, X-Frame-Options, X-Content-Type-Options\npytest · test_v12_bonus_cors_and_security_headers_enforced → PASSED",
       "impact": "Una política CORS amplia podría permitir lecturas desde orígenes de terceros en ciertas sesiones. Cabeceras ausentes reducen las defensas del navegador frente a inclusión en marcos y detección de tipos.",
-      "remediation": "El middleware utiliza orígenes explícitos y limita métodos y cabeceras. La respuesta incluye CSP, HSTS, DENY y nosniff. La prueba local verificó presencia de HSTS sobre HTTP."
+      "remediation": "El middleware utiliza orígenes explícitos y limita métodos y cabeceras. La respuesta incluye CSP, HSTS, DENY y nosniff. La prueba local verificó presencia de HSTS sobre HTTP.",
+      "baseline": "Juice Shop :3000 · GET / → 200 y OPTIONS / → 204 con ACAO *. En el GET faltaban CSP y HSTS."
     }
   ],
   "attack_surface": [
-    {"method":"GET","endpoint":"/","environment":"Juice Shop :3000","auth":"Pública","findings":"—","status":"200 · portada HTML"},
-    {"method":"GET","endpoint":"/rest/admin/application-version","environment":"Juice Shop :3000","auth":"Pública","findings":"—","status":"200 · versión 20.5.0"},
-    {"method":"GET","endpoint":"/openapi.json","environment":"FleetSec :8000","auth":"Pública","findings":"Inventario","status":"200 · OpenAPI 3.1.0"},
-    {"method":"GET","endpoint":"/docs","environment":"FleetSec :8000","auth":"Pública","findings":"Inventario","status":"200 · HTML"},
-    {"method":"GET","endpoint":"/docs/oauth2-redirect","environment":"FleetSec :8000","auth":"Pública","findings":"Inventario","status":"200 · HTML"},
-    {"method":"GET","endpoint":"/redoc","environment":"FleetSec :8000","auth":"—","findings":"Inventario","status":"404 · deshabilitada"},
-    {"method":"GET","endpoint":"/api/v1/health","environment":"FleetSec :8000","auth":"Pública","findings":"V-12","status":"200 · CORS y cabeceras observados"},
-    {"method":"OPTIONS","endpoint":"/api/v1/health","environment":"FleetSec :8000","auth":"Pública","findings":"V-12","status":"200 / 400 según origen"},
-    {"method":"POST","endpoint":"/api/v1/auth/login","environment":"FleetSec :8000","auth":"Pública","findings":"V-02, V-07, V-08, V-10","status":"401 con usuario inexistente, 422 con cuerpo vacío"},
-    {"method":"POST","endpoint":"/api/v1/users/register","environment":"FleetSec :8000","auth":"Pública","findings":"V-05, V-08","status":"422 con cuerpo vacío"},
-    {"method":"GET","endpoint":"/api/v1/vehicles/search","environment":"FleetSec :8000","auth":"Bearer","findings":"V-01, V-02","status":"401 sin Bearer"},
-    {"method":"GET","endpoint":"/api/v1/drivers/{driver_id}","environment":"FleetSec :8000","auth":"Bearer + titular o admin","findings":"V-02, V-09","status":"401 sin Bearer"},
-    {"method":"POST","endpoint":"/api/v1/integrations/webhook-preview","environment":"FleetSec :8000","auth":"Bearer","findings":"V-03","status":"401 sin Bearer"},
-    {"method":"POST","endpoint":"/api/v1/telemetry/xml","environment":"FleetSec :8000","auth":"Bearer","findings":"V-04","status":"401 sin Bearer"},
-    {"method":"GET","endpoint":"/api/v1/reports/download","environment":"FleetSec :8000","auth":"Bearer","findings":"V-06","status":"401 sin Bearer"},
-    {"method":"GET","endpoint":"/api/v1/admin/audit-logs","environment":"FleetSec :8000","auth":"Bearer + admin","findings":"V-11","status":"401 sin Bearer"}
+    {
+      "method": "GET",
+      "endpoint": "/",
+      "environment": "Juice Shop :3000",
+      "auth": "Pública",
+      "findings": "V-12",
+      "status": "200 · HTML; ACAO *; CSP y HSTS ausentes"
+    },
+    {
+      "method": "GET",
+      "endpoint": "/rest/admin/application-version",
+      "environment": "Juice Shop :3000",
+      "auth": "Pública",
+      "findings": "—",
+      "status": "200 · versión 20.5.0"
+    },
+    {
+      "method": "OPTIONS",
+      "endpoint": "/",
+      "environment": "Juice Shop :3000",
+      "auth": "Pública",
+      "findings": "V-12",
+      "status": "204 · ACAO * para origen ajeno"
+    },
+    {
+      "method": "GET",
+      "endpoint": "/rest/products/search",
+      "environment": "Juice Shop :3000",
+      "auth": "Pública",
+      "findings": "V-01 (contexto)",
+      "status": "200 · 3 resultados en consulta ordinaria"
+    },
+    {
+      "method": "POST",
+      "endpoint": "/rest/user/login",
+      "environment": "Juice Shop :3000",
+      "auth": "Pública",
+      "findings": "V-02, V-07 (contexto)",
+      "status": "401 · cuenta sintética inexistente"
+    },
+    {
+      "method": "HEAD",
+      "endpoint": "/ftp",
+      "environment": "Juice Shop :3000",
+      "auth": "Pública",
+      "findings": "V-06 (contexto)",
+      "status": "200 · HTML, sin descargar archivos"
+    },
+    {
+      "method": "HEAD",
+      "endpoint": "/metrics",
+      "environment": "Juice Shop :3000",
+      "auth": "Pública",
+      "findings": "Inventario",
+      "status": "200 · texto plano"
+    },
+    {
+      "method": "GET",
+      "endpoint": "/api/SecurityQuestions/",
+      "environment": "Juice Shop :3000",
+      "auth": "Pública",
+      "findings": "Inventario",
+      "status": "200 · 14 preguntas"
+    },
+    {
+      "method": "GET",
+      "endpoint": "/openapi.json",
+      "environment": "FleetSec :8000",
+      "auth": "Pública",
+      "findings": "Inventario",
+      "status": "200 · OpenAPI 3.1.0, 9 rutas"
+    },
+    {
+      "method": "GET",
+      "endpoint": "/docs",
+      "environment": "FleetSec :8000",
+      "auth": "Pública",
+      "findings": "Inventario",
+      "status": "200 · HTML"
+    },
+    {
+      "method": "GET",
+      "endpoint": "/docs/oauth2-redirect",
+      "environment": "FleetSec :8000",
+      "auth": "Pública",
+      "findings": "Inventario",
+      "status": "200 · HTML"
+    },
+    {
+      "method": "GET",
+      "endpoint": "/redoc",
+      "environment": "FleetSec :8000",
+      "auth": "—",
+      "findings": "Inventario",
+      "status": "404 · deshabilitada"
+    },
+    {
+      "method": "GET",
+      "endpoint": "/api/v1/health",
+      "environment": "FleetSec :8000",
+      "auth": "Pública",
+      "findings": "V-12",
+      "status": "200 · ACAO solo para origen permitido; CSP y HSTS presentes"
+    },
+    {
+      "method": "OPTIONS",
+      "endpoint": "/api/v1/health",
+      "environment": "FleetSec :8000",
+      "auth": "Pública",
+      "findings": "V-12",
+      "status": "200 origen permitido / 400 origen ajeno"
+    },
+    {
+      "method": "POST",
+      "endpoint": "/api/v1/auth/login",
+      "environment": "FleetSec :8000",
+      "auth": "Pública",
+      "findings": "V-02, V-07, V-08, V-10",
+      "status": "200 cuenta demo / 401 cuenta inexistente / 422 cuerpo vacío"
+    },
+    {
+      "method": "POST",
+      "endpoint": "/api/v1/users/register",
+      "environment": "FleetSec :8000",
+      "auth": "Pública",
+      "findings": "V-05, V-08",
+      "status": "422 con cuerpo vacío"
+    },
+    {
+      "method": "GET",
+      "endpoint": "/api/v1/vehicles/search",
+      "environment": "FleetSec :8000",
+      "auth": "Bearer",
+      "findings": "V-01, V-02",
+      "status": "401 sin Bearer / 200 con Bearer y placa válida"
+    },
+    {
+      "method": "GET",
+      "endpoint": "/api/v1/drivers/{driver_id}",
+      "environment": "FleetSec :8000",
+      "auth": "Bearer + titular o admin",
+      "findings": "V-02, V-09",
+      "status": "401 sin Bearer / 403 perfil ajeno / 200 perfil propio"
+    },
+    {
+      "method": "POST",
+      "endpoint": "/api/v1/integrations/webhook-preview",
+      "environment": "FleetSec :8000",
+      "auth": "Bearer",
+      "findings": "V-03",
+      "status": "401 sin Bearer / 403 fallo DNS / 200 DNS público"
+    },
+    {
+      "method": "POST",
+      "endpoint": "/api/v1/telemetry/xml",
+      "environment": "FleetSec :8000",
+      "auth": "Bearer",
+      "findings": "V-04",
+      "status": "401 sin Bearer / 200 XML válido con Bearer"
+    },
+    {
+      "method": "GET",
+      "endpoint": "/api/v1/reports/download",
+      "environment": "FleetSec :8000",
+      "auth": "Bearer",
+      "findings": "V-06",
+      "status": "401 sin Bearer / 200 archivo de ejemplo con Bearer"
+    },
+    {
+      "method": "GET",
+      "endpoint": "/api/v1/admin/audit-logs",
+      "environment": "FleetSec :8000",
+      "auth": "Bearer + admin",
+      "findings": "V-11",
+      "status": "401 sin Bearer / 403 con rol conductor"
+    }
   ]
 }
