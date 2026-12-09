@@ -8,7 +8,7 @@
 
 ## Video de Sustentación (YouTube No Listado — Cámara Activa)
 
-- **Enlace al video:** `[PENDIENTE: insertar URL de YouTube No Listado tras grabación con cámara activa]`
+- **Enlace al video:** https://youtu.be/fFSrw-y-xFE
 - **Guión estructurado (8:45 min):** [`docs/video-guion-sustentacion.md`](docs/video-guion-sustentacion.md)
 
 ---
